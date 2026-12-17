@@ -10,7 +10,7 @@ from pydantic import (
     model_validator,
 )
 
-from module_agent.code.domain.repository import RepositoryEvidence
+from module_agent.code.domain.repository import RepositoryEvidence, RepositoryOrigin
 from module_agent.shared.llm.metric import ModelCallMetric
 
 
@@ -38,6 +38,7 @@ class CodeArtifactOrigin(StrEnum):
 class CodeArtifactStatus(StrEnum):
     """定义可用的状态值。"""
     REPOSITORY_READY = "repository_ready"
+    REPRODUCTION_BLOCKED = "reproduction_blocked"
     REPRODUCTION_PLANNED = "reproduction_planned"
     FAILED = "failed"
 
@@ -55,6 +56,8 @@ class RepositoryAbstentionReason(StrEnum):
     """Why repository discovery produced no pinned checkout."""
 
     INSUFFICIENT_EVIDENCE = "insufficient_evidence"
+    DISCOVERY_INCOMPLETE = "discovery_incomplete"
+    TASK_UNSUPPORTED = "task_unsupported"
     FETCH_FAILED = "fetch_failed"
 
 
@@ -157,6 +160,39 @@ class RepositoryCheckout(BaseModel):
     local_path: NonEmptyText
 
 
+class RepositoryAssessment(BaseModel):
+    """The model's judgement of provenance and task fit, not a runtime result."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    ownership: RepositoryOrigin
+    implementation_type: Literal[
+        "implementation",
+        "supplementary_material",
+        "evaluation",
+        "api_client",
+        "unknown",
+    ]
+    supports_requested_reproduction: bool = Field(strict=True)
+    execution_blocker: (
+        Annotated[
+            str, StringConstraints(strip_whitespace=True, min_length=1, max_length=650)
+        ]
+        | None
+    ) = None
+
+
+class DiscoveryAudit(BaseModel):
+    """Only tool activity and server-verified sources, never model reasoning."""
+
+    decision: Literal["recommend", "review", "incomplete"]
+    reason: str = ""
+    assessed_repository: str | None = None
+    assessment: RepositoryAssessment | None = None
+    events: list[str]
+    sources: list[str] = Field(default_factory=list)
+    issues: list[str] = Field(default_factory=list)
+
+
 class CodeArtifact(BaseModel):
     """封装 CodeArtifact 相关的数据和行为。"""
     # 关联的论文 ID。
@@ -166,6 +202,8 @@ class CodeArtifact(BaseModel):
     # 当前处理状态。
     status: CodeArtifactStatus
 
+    # 复现前置条件未满足。可同时保留已确认的官方实现地址。
+    reproduction_blocker: NonEmptyText | None = None
     # 代码仓库地址。
     repository_url: HttpUrl | None = None
     # 固定后的 Git 提交 SHA。
@@ -200,6 +238,7 @@ class CodeArtifact(BaseModel):
     error: str | None = None
     # 沙箱验证失败后的有界自动修复记录。
     repair_history: list[RepairAttemptRecord] = Field(default_factory=list)
+    discovery_audit: DiscoveryAudit | None = None
     # 初始仓库证据不足时的定向补查记录。
     evidence_harness_trace: list[HarnessStepRecord] = Field(default_factory=list)
     # 该论文真实模型调用的耗时、结果与 provider 用量，不接受模型自行填写。
@@ -208,6 +247,23 @@ class CodeArtifact(BaseModel):
     @model_validator(mode="after")
     def validate_status_payload(self) -> "CodeArtifact":
         """校验输入和业务约束。"""
+        if self.status is CodeArtifactStatus.REPRODUCTION_BLOCKED:
+            if not self.reproduction_blocker:
+                raise ValueError("A blocked reproduction requires a reason")
+            if (
+                self.local_path
+                or self.commit_sha
+                or self.file_manifest
+                or self.reproduction_plan
+                or self.implementation_generated
+                or self.repair_history
+            ):
+                raise ValueError(
+                    "Blocked reproduction cannot contain a checkout or generated code"
+                )
+        elif self.reproduction_blocker:
+            raise ValueError("Only a blocked reproduction can carry a blocker")
+
         if self.status is CodeArtifactStatus.REPOSITORY_READY:
             if self.origin is CodeArtifactOrigin.REPRODUCTION_PLAN:
                 raise ValueError("A repository artifact cannot use reproduction_plan origin")

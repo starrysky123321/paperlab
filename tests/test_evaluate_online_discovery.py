@@ -124,3 +124,36 @@ def test_metrics_distinguish_recall_recommendations_abstentions_and_errors(tmp_p
     assert summary["discovery_errors"] == 1
     assert summary["cases"][-1]["error"] == "GitHub unavailable"
     assert summary["p95_latency_ms"] == max(case["latency_ms"] for case in summary["cases"])
+
+
+def test_agent_evaluation_uses_verified_decision_even_below_old_threshold():
+    from module_agent.code.application.discovery import RepositoryDiscoveryResult
+    from module_agent.code.domain.artifact import DiscoveryAudit
+
+    harness = runpy.run_path(str(SCRIPT))
+    papers = harness["load_holdout"](harness["HOLDOUT"])[:2]
+    papers[0].expected_repository = "team/right"
+    papers[0].objective = "Run the published training script"
+    candidate = RepositoryCandidate(
+        full_name="team/right", owner_login="team",
+        repository_url="https://github.com/team/right", confidence=0.35,
+    )
+
+    class FakeAgent:
+        async def discover(self, paper, limit, *, code_requirements=None):
+            assert "expected_repository" not in paper.model_dump()
+            assert code_requirements == papers[paper.paper_id-1].objective
+            selected = paper.paper_id == 1
+            return RepositoryDiscoveryResult(
+                scored_candidates=[candidate], trusted_candidates=[candidate] if selected else [],
+                best_candidate=candidate, trusted_found=selected,
+                audit=DiscoveryAudit(decision="recommend" if selected else "incomplete",
+                                     events=[], issues=[] if selected else ["github:ReadTimeout"]),
+            )
+
+    result = asyncio.run(harness["evaluate"](
+        papers, None, RepositoryScoringService(), k=5, threshold=0.7, search_limit=10, agent=FakeAgent(),
+    ))
+    assert result["correct_recommendations"] == 1
+    assert result["discovery_errors"] == 1
+    assert result["abstentions"] == 0

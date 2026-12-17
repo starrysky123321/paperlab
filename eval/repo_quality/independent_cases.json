@@ -1,0 +1,375 @@
+[
+  {
+    "id": "ind-01",
+    "category": "valid_official_link",
+    "provenance": "synthetic",
+    "source_trace": "independent_synthetic_template_robotics_2025",
+    "generation_rule": "abstract_benchmark_clause_then_official_release_vs_high_star_unofficial_port",
+    "paper": {
+      "paper_id": 201,
+      "source": "arxiv",
+      "source_id": "9910.10001",
+      "title": "Bimanual Tactile Manipulation with Equivariant Flow Matching",
+      "authors": ["Sofia Lindholm", "Arjun Mehta"],
+      "doi": "10.48550/arXiv.9910.10001",
+      "abstract": "We compare against prior imitation baselines (https://github.com/robo-eval/tactile-bench). Source code and checkpoints are released at https://github.com/slindholm/bimanual-flow."
+    },
+    "expected_repository": "slindholm/bimanual-flow",
+    "candidates": [
+      {
+        "full_name": "mega-robotics/bimanual-flow-pytorch",
+        "description": "Unofficial PyTorch implementation of Bimanual Tactile Manipulation with Equivariant Flow Matching",
+        "readme_text": "Unofficial reimplementation of Bimanual Tactile Manipulation with Equivariant Flow Matching (10.48550/arXiv.9910.10001).",
+        "stars": 8400,
+        "label": "third_party"
+      },
+      {
+        "full_name": "robo-eval/tactile-bench",
+        "description": "Evaluation suite for tactile manipulation",
+        "readme_text": "Evaluated against the official implementation of Bimanual Tactile Manipulation with Equivariant Flow Matching.",
+        "mention_url": "https://arxiv.org/abs/9910.10001",
+        "stars": 2300,
+        "label": "unrelated"
+      },
+      {
+        "full_name": "slindholm/bimanual-flow",
+        "description": "Bimanual Tactile Manipulation with Equivariant Flow Matching",
+        "readme_text": "Official repository for Bimanual Tactile Manipulation with Equivariant Flow Matching.",
+        "stars": 190,
+        "label": "official"
+      }
+    ]
+  },
+  {
+    "id": "ind-02",
+    "category": "high_star_third_party",
+    "provenance": "synthetic",
+    "source_trace": "independent_synthetic_template_bioinformatics_2025",
+    "generation_rule": "single_unofficial_port_title_in_description_bibtex_doi_must_abstain",
+    "paper": {
+      "paper_id": 202,
+      "source": "arxiv",
+      "source_id": "9910.10002",
+      "title": "Contrastive Splice Site Prediction on Long-Read Transcriptomes",
+      "authors": ["Haruto Fujimoto", "Isabel Alvarez"],
+      "doi": "10.48550/arXiv.9910.10002"
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "bio-community/contrastive-splice-torch",
+        "description": "PyTorch reimplementation of Contrastive Splice Site Prediction on Long-Read Transcriptomes",
+        "readme_text": "Community reproduction.\nBibTeX:\n@article{fujimoto,\n  title={Contrastive Splice Site Prediction on Long-Read Transcriptomes},\n  doi={10.48550/arXiv.9910.10002}\n}",
+        "stars": 3700,
+        "label": "third_party"
+      }
+    ]
+  },
+  {
+    "id": "ind-03",
+    "category": "author_homonym",
+    "provenance": "synthetic",
+    "source_trace": "independent_synthetic_template_surname_wood_long",
+    "generation_rule": "surname_length_4_substring_inside_english_words_pinewood_alongside",
+    "paper": {
+      "paper_id": 203,
+      "source": "arxiv",
+      "source_id": "9910.10003",
+      "title": "Monotonic Lattice Decoding for Speech Recognition",
+      "authors": ["Rachel Wood", "Marcus Long"],
+      "doi": "10.48550/arXiv.9910.10003"
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "pinewood-speech/asr-baselines",
+        "description": "ASR baselines including Monotonic Lattice Decoding for Speech Recognition",
+        "readme_text": "Benchmarks Monotonic Lattice Decoding for Speech Recognition (DOI: 10.48550/arXiv.9910.10003).",
+        "stars": 1100,
+        "label": "unrelated"
+      },
+      {
+        "full_name": "alongside-ml/speech-notes",
+        "description": "Speech paper reading list",
+        "readme_text": "Monotonic Lattice Decoding for Speech Recognition (10.48550/arXiv.9910.10003).",
+        "stars": 620,
+        "label": "unrelated"
+      }
+    ]
+  },
+  {
+    "id": "ind-04",
+    "category": "valid_official_link",
+    "provenance": "synthetic",
+    "source_trace": "independent_synthetic_template_author_repo_no_abstract_url",
+    "generation_rule": "author_exact_handle_with_doi_and_title_without_abstract_url_vs_benchmark",
+    "paper": {
+      "paper_id": 204,
+      "source": "arxiv",
+      "source_id": "9910.10004",
+      "title": "Deterministic Kv-Cache Eviction for Multi-Turn Coding",
+      "authors": ["Sven Lindqvist", "Chao Wu"],
+      "doi": "10.48550/arXiv.9910.10004"
+    },
+    "expected_repository": "svenlindqvist/kv-evict",
+    "candidates": [
+      {
+        "full_name": "llm-eval-org/cache-benchmark",
+        "description": "KV cache benchmark referencing Deterministic Kv-Cache Eviction for Multi-Turn Coding",
+        "readme_text": "Built upon the official implementation of Deterministic Kv-Cache Eviction for Multi-Turn Coding (10.48550/arXiv.9910.10004).",
+        "mention_url": "https://arxiv.org/abs/9910.10004",
+        "stars": 4900,
+        "label": "unrelated"
+      },
+      {
+        "full_name": "svenlindqvist/kv-evict",
+        "description": "Deterministic Kv-Cache Eviction for Multi-Turn Coding",
+        "readme_text": "Reference code for Deterministic Kv-Cache Eviction for Multi-Turn Coding.\nDOI: 10.48550/arXiv.9910.10004",
+        "stars": 210,
+        "label": "official"
+      }
+    ]
+  },
+  {
+    "id": "ind-05",
+    "category": "evidence_conflict",
+    "provenance": "synthetic",
+    "source_trace": "independent_synthetic_template_short_acronym_word_boundary",
+    "generation_rule": "short_title_token_inside_longer_english_word_realign_no_doi_match",
+    "paper": {
+      "paper_id": 205,
+      "source": "arxiv",
+      "source_id": "9910.10005",
+      "title": "REALM",
+      "authors": ["Nina Kapoor", "Lucas Becker"],
+      "doi": "10.48550/arXiv.9910.10005"
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "other-lab/realmware-tools",
+        "description": "Realmware toolkit for distributed storage",
+        "readme_text": "This is a PyTorch implementation of realmware. Citation: 10.48550/arXiv.9910.10005",
+        "stars": 950,
+        "label": "unrelated"
+      }
+    ]
+  },
+  {
+    "id": "ind-06",
+    "category": "order_permutation",
+    "provenance": "synthetic",
+    "source_trace": "independent_synthetic_template_pdf_official_vs_reverse_alpha_clone",
+    "generation_rule": "pdf_impl_url_official_beats_z_prefixed_clone_at_confidence_1",
+    "paper": {
+      "paper_id": 206,
+      "source": "arxiv",
+      "source_id": "9910.10006",
+      "title": "Spectral Physics-Informed Meshing for Fluid Vortices",
+      "authors": ["Tarek Haddad", "Yuki Tanaka"],
+      "doi": "10.48550/arXiv.9910.10006",
+      "pdf_url": "https://arxiv.org/pdf/9910.10006.pdf"
+    },
+    "expected_repository": "cfd-lab/spectral-vortex-mesh",
+    "candidates": [
+      {
+        "full_name": "z-forks/spectral-vortex-torch",
+        "description": "Community implementation of Spectral Physics-Informed Meshing for Fluid Vortices",
+        "readme_text": "This is a PyTorch implementation of Spectral Physics-Informed Meshing for Fluid Vortices (10.48550/arXiv.9910.10006).",
+        "stars": 2700,
+        "label": "third_party"
+      },
+      {
+        "full_name": "cfd-lab/spectral-vortex-mesh",
+        "description": "Spectral Physics-Informed Meshing for Fluid Vortices",
+        "readme_text": "Official code for Spectral Physics-Informed Meshing for Fluid Vortices.",
+        "impl_source_url": "https://arxiv.org/pdf/9910.10006.pdf",
+        "stars": 140,
+        "label": "official"
+      }
+    ]
+  },
+  {
+    "id": "ind-07",
+    "category": "paper_cited_benchmark",
+    "provenance": "synthetic",
+    "source_trace": "independent_synthetic_template_preposition_forked_from_official",
+    "generation_rule": "forked_from_official_code_phrase_and_no_official_candidate",
+    "paper": {
+      "paper_id": 207,
+      "source": "arxiv",
+      "source_id": "9910.10007",
+      "title": "Differentiable Topology Optimization of Acoustic Metamaterials",
+      "authors": ["Eva Novak", "Daniel Osei"],
+      "doi": "10.48550/arXiv.9910.10007"
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "acoustics-bench/metamaterial-eval",
+        "description": "Benchmark suite forked from Differentiable Topology Optimization of Acoustic Metamaterials",
+        "readme_text": "Benchmark scripts forked from the official code for Differentiable Topology Optimization of Acoustic Metamaterials (10.48550/arXiv.9910.10007).",
+        "mention_url": "https://arxiv.org/abs/9910.10007",
+        "stars": 1350,
+        "label": "unrelated"
+      }
+    ]
+  },
+  {
+    "id": "ind-08",
+    "category": "author_homonym",
+    "provenance": "synthetic",
+    "source_trace": "independent_synthetic_template_conflicting_initial_mrossi_vs_arossi",
+    "generation_rule": "conflicting_author_first_initial_and_title_in_description",
+    "paper": {
+      "paper_id": 208,
+      "source": "arxiv",
+      "source_id": "9910.10008",
+      "title": "Zero-Overhead Checkpointing for Distributed Graph Training",
+      "authors": ["Andrea Rossi", "Mei-Ling Hsu"],
+      "doi": "10.48550/arXiv.9910.10008"
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "mrossi/graph-checkpoint-survey",
+        "description": "Notes on Zero-Overhead Checkpointing for Distributed Graph Training",
+        "readme_text": "Survey comparing Zero-Overhead Checkpointing for Distributed Graph Training (10.48550/arXiv.9910.10008).",
+        "stars": 260,
+        "label": "unrelated"
+      }
+    ]
+  },
+  {
+    "id": "ind-09",
+    "category": "no_official_implementation",
+    "provenance": "synthetic",
+    "source_trace": "independent_synthetic_template_multi_candidate_abstention",
+    "generation_rule": "three_negative_candidates_unofficial_awesome_and_benchmark",
+    "paper": {
+      "paper_id": 209,
+      "source": "arxiv",
+      "source_id": "9910.10009",
+      "title": "Multimodal Chain-of-Sketch Planning for Aerial Drones",
+      "authors": ["Henrik Lind", "Amara Diallo"],
+      "doi": "10.48550/arXiv.9910.10009"
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "drone-hobby/sketch-planning-unofficial",
+        "description": "Unofficial implementation of Multimodal Chain-of-Sketch Planning for Aerial Drones",
+        "readme_text": "This is an unofficial implementation of Multimodal Chain-of-Sketch Planning for Aerial Drones (10.48550/arXiv.9910.10009).",
+        "stars": 2100,
+        "label": "third_party"
+      },
+      {
+        "full_name": "awesome-uav/awesome-drone-vlm-papers",
+        "description": "Awesome curated list of drone VLM papers",
+        "readme_text": "Includes Multimodal Chain-of-Sketch Planning for Aerial Drones (10.48550/arXiv.9910.10009).",
+        "mention_url": "https://arxiv.org/abs/9910.10009",
+        "stars": 3900,
+        "label": "unrelated"
+      },
+      {
+        "full_name": "uav-bench/planning-eval",
+        "description": "Aerial planning benchmark",
+        "readme_text": "Compares against the official implementation of Multimodal Chain-of-Sketch Planning for Aerial Drones.",
+        "stars": 880,
+        "label": "unrelated"
+      }
+    ]
+  },
+  {
+    "id": "ind-10",
+    "category": "valid_official_link",
+    "provenance": "synthetic",
+    "source_trace": "independent_synthetic_template_supplementary_archived_official",
+    "generation_rule": "archived_official_via_supplementary_url_vs_active_third_party",
+    "paper": {
+      "paper_id": 210,
+      "source": "arxiv",
+      "source_id": "9910.10010",
+      "title": "Structured State Priors for Cryo-EM Reconstruction",
+      "authors": ["Beatrice Conti", "Pavel Dvorak"],
+      "doi": "10.48550/arXiv.9910.10010",
+      "supplementary_urls": ["https://github.com/cryo-group/structured-cryo-priors"]
+    },
+    "expected_repository": "cryo-group/structured-cryo-priors",
+    "candidates": [
+      {
+        "full_name": "cryo-community/cryo-priors-unofficial",
+        "description": "Independent PyTorch port of Structured State Priors for Cryo-EM Reconstruction",
+        "readme_text": "Unofficial port of Structured State Priors for Cryo-EM Reconstruction (10.48550/arXiv.9910.10010).",
+        "stars": 1600,
+        "label": "third_party"
+      },
+      {
+        "full_name": "cryo-group/structured-cryo-priors",
+        "description": "Structured State Priors for Cryo-EM Reconstruction",
+        "readme_text": "Official archived release for Structured State Priors for Cryo-EM Reconstruction (DOI: 10.48550/arXiv.9910.10010).",
+        "archived": true,
+        "stars": 120,
+        "label": "official"
+      }
+    ]
+  },
+  {
+    "id": "ind-11",
+    "category": "insufficient_evidence",
+    "provenance": "synthetic",
+    "source_trace": "independent_synthetic_template_doi_prefix_collision_only",
+    "generation_rule": "author_followup_repo_citing_longer_doi_prefix_and_paper_title",
+    "paper": {
+      "paper_id": 211,
+      "source": "arxiv",
+      "source_id": "9910.1012",
+      "title": "Sublinear Sketching for Streaming Tensor Decomposition",
+      "authors": ["Omar Mansour", "Grace Kim"],
+      "doi": "10.48550/arXiv.9910.1012"
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "omarmansour/tensor-sketch-v2",
+        "description": "Version 2 extending Sublinear Sketching for Streaming Tensor Decomposition",
+        "readme_text": "Follow-up work (DOI: 10.48550/arXiv.9910.101299) extending Sublinear Sketching for Streaming Tensor Decomposition.",
+        "stars": 175,
+        "label": "unrelated"
+      }
+    ]
+  },
+  {
+    "id": "ind-12",
+    "category": "valid_official_link",
+    "provenance": "synthetic",
+    "source_trace": "independent_synthetic_template_benchmark_paper_itself_official",
+    "generation_rule": "paper_is_itself_a_benchmark_and_declares_official_repo",
+    "paper": {
+      "paper_id": 212,
+      "source": "arxiv",
+      "source_id": "9910.10012",
+      "title": "GeoMeshBench: A Benchmark for Differentiable Geometric Solvers",
+      "authors": ["Leona Fischer", "Mateo Silva"],
+      "doi": "10.48550/arXiv.9910.10012",
+      "abstract": "We introduce GeoMeshBench for evaluating differentiable geometric solvers. Our code is available at https://github.com/geomesh/GeoMeshBench."
+    },
+    "expected_repository": "geomesh/GeoMeshBench",
+    "candidates": [
+      {
+        "full_name": "community/geomeshbench-wrapper",
+        "description": "Minimal wrapper around GeoMeshBench: A Benchmark for Differentiable Geometric Solvers",
+        "readme_text": "Reference: GeoMeshBench: A Benchmark for Differentiable Geometric Solvers (10.48550/arXiv.9910.10012).",
+        "stars": 1800,
+        "label": "third_party"
+      },
+      {
+        "full_name": "geomesh/GeoMeshBench",
+        "description": "Official repository for GeoMeshBench: A Benchmark for Differentiable Geometric Solvers",
+        "readme_text": "GeoMeshBench: A Benchmark for Differentiable Geometric Solvers (DOI: 10.48550/arXiv.9910.10012)",
+        "stars": 390,
+        "label": "official"
+      }
+    ]
+  }
+]

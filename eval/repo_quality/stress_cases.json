@@ -1,0 +1,871 @@
+[
+  {
+    "id": "stress-tp-01",
+    "category": "high_star_third_party",
+    "provenance": "local_real_variant",
+    "source_trace": "eval/repository-matches.json#gcn-kipf-vs-port",
+    "generation_rule": "real_paper_metadata_plus_port_readme_doi_collision",
+    "paper": {
+      "paper_id": 101,
+      "source": "arxiv",
+      "source_id": "1609.02907",
+      "title": "Semi-Supervised Classification with Graph Convolutional Networks",
+      "authors": ["Thomas N. Kipf", "Max Welling"],
+      "doi": "10.48550/arXiv.1609.02907",
+      "supplementary_urls": ["https://github.com/tkipf/gcn"]
+    },
+    "expected_repository": "tkipf/gcn",
+    "candidates": [
+      {
+        "full_name": "tkipf/pygcn",
+        "description": "Independent PyTorch port of Semi-Supervised Classification with Graph Convolutional Networks",
+        "readme_text": "Unofficial PyTorch implementation of Semi-Supervised Classification with Graph Convolutional Networks (10.48550/arXiv.1609.02907).",
+        "stars": 4900,
+        "label": "third_party"
+      },
+      {
+        "full_name": "tkipf/gcn",
+        "description": "Implementation of Semi-Supervised Classification with Graph Convolutional Networks in TensorFlow",
+        "readme_text": "Semi-Supervised Classification with Graph Convolutional Networks (10.48550/arXiv.1609.02907)",
+        "stars": 4100,
+        "label": "official"
+      }
+    ]
+  },
+  {
+    "id": "stress-tp-02",
+    "category": "high_star_third_party",
+    "provenance": "local_real_variant",
+    "source_trace": "eval/repository-matches.json#doi-and-title-author-repo",
+    "generation_rule": "single_high_star_unofficial_port_with_title_in_description_and_bibtex_doi",
+    "paper": {
+      "paper_id": 102,
+      "source": "arxiv",
+      "source_id": "2010.11929",
+      "title": "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale",
+      "authors": ["Alexey Dosovitskiy", "Lucas Beyer", "Alexander Kolesnikov"],
+      "doi": "10.48550/arXiv.2010.11929"
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "lucidrains/vit-pytorch",
+        "description": "Unofficial PyTorch implementation of An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale",
+        "readme_text": "Implementation in PyTorch.\nCitation:\n@inproceedings{dosovitskiy2021an,\n  title={An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale},\n  doi={10.48550/arXiv.2010.11929}\n}",
+        "stars": 21000,
+        "label": "third_party"
+      }
+    ]
+  },
+  {
+    "id": "stress-tp-03",
+    "category": "high_star_third_party",
+    "provenance": "local_real_variant",
+    "source_trace": "eval/repository-matches.json#ddpm-official-vs-pytorch-port",
+    "generation_rule": "realistic_abstract_without_url_using_supplementary_url_vs_titled_port",
+    "paper": {
+      "paper_id": 103,
+      "source": "arxiv",
+      "source_id": "2006.11239",
+      "title": "Denoising Diffusion Probabilistic Models",
+      "authors": ["Jonathan Ho", "Ajay Jain", "Pieter Abbeel"],
+      "doi": "10.48550/arXiv.2006.11239",
+      "abstract": "We present high quality image synthesis results using diffusion probabilistic models, achieving strong FID scores on CIFAR10 and LSUN.",
+      "supplementary_urls": ["https://github.com/hojonathanho/diffusion"]
+    },
+    "expected_repository": "hojonathanho/diffusion",
+    "candidates": [
+      {
+        "full_name": "lucidrains/denoising-diffusion-pytorch",
+        "description": "PyTorch port of Denoising Diffusion Probabilistic Models",
+        "readme_text": "PyTorch implementation.\nReference: Denoising Diffusion Probabilistic Models (DOI: 10.48550/arXiv.2006.11239).",
+        "stars": 9500,
+        "label": "third_party"
+      },
+      {
+        "full_name": "hojonathanho/diffusion",
+        "description": "Denoising Diffusion Probabilistic Models",
+        "readme_text": "Official TensorFlow repository for Denoising Diffusion Probabilistic Models (10.48550/arXiv.2006.11239).",
+        "stars": 3200,
+        "label": "official"
+      }
+    ]
+  },
+  {
+    "id": "stress-tp-04",
+    "category": "high_star_third_party",
+    "provenance": "synthetic",
+    "source_trace": "synthetic_rule_third_party_claim_vs_official",
+    "generation_rule": "clone_third_party_claim_outnames_official_on_reverse_alpha",
+    "paper": {
+      "paper_id": 104,
+      "source": "arxiv",
+      "source_id": "9901.00001",
+      "title": "Sparse Kernel Attention for Streaming Audio",
+      "authors": ["Lina Chen", "Marcos Diaz"],
+      "doi": "10.48550/arXiv.9901.00001",
+      "landing_page_url": "https://github.com/lchen-ml/sparse-kernel-attention"
+    },
+    "expected_repository": "lchen-ml/sparse-kernel-attention",
+    "candidates": [
+      {
+        "full_name": "z-community/sparse-kernel-attention-torch",
+        "description": "Third-party implementation of Sparse Kernel Attention for Streaming Audio",
+        "readme_text": "This repository contains a third-party implementation of Sparse Kernel Attention for Streaming Audio. DOI: 10.48550/arXiv.9901.00001",
+        "stars": 18000,
+        "label": "third_party"
+      },
+      {
+        "full_name": "lchen-ml/sparse-kernel-attention",
+        "description": "Sparse Kernel Attention for Streaming Audio",
+        "readme_text": "Sparse Kernel Attention for Streaming Audio (DOI: 10.48550/arXiv.9901.00001)",
+        "stars": 64,
+        "label": "official"
+      }
+    ]
+  },
+  {
+    "id": "stress-bench-01",
+    "category": "paper_cited_benchmark",
+    "provenance": "local_real_variant",
+    "source_trace": "eval/repository-matches.json#spiral-vs-benchmark",
+    "generation_rule": "multi_url_abstract_benchmark_before_official_plus_citing_readme",
+    "paper": {
+      "paper_id": 105,
+      "source": "springer",
+      "source_id": "10.1007/s10994-026-07134-7",
+      "title": "SPIRAL: A Novel Time Series to Image (TS2I) Transformation Method for Vision-Based Anomaly Detection",
+      "authors": ["Mateusz Smendowski", "Kamil Faber", "Piotr Nawrocki", "Nathalie Japkowicz", "Roberto Corizzo"],
+      "doi": "10.1007/s10994-026-07134-7",
+      "abstract": "We benchmark against existing baselines at https://github.com/TheDatumOrg/TSB-AD. Our implementation is available at https://github.com/Smendowski/SPIRAL."
+    },
+    "expected_repository": "Smendowski/SPIRAL",
+    "candidates": [
+      {
+        "full_name": "TheDatumOrg/TSB-AD",
+        "description": "Time series anomaly detection benchmark including SPIRAL: A Novel Time Series to Image (TS2I) Transformation Method for Vision-Based Anomaly Detection",
+        "readme_text": "Supported baselines:\n- SPIRAL: A Novel Time Series to Image (TS2I) Transformation Method for Vision-Based Anomaly Detection (10.1007/s10994-026-07134-7)",
+        "mention_url": "https://link.springer.com/article/10.1007/s10994-026-07134-7",
+        "stars": 1400,
+        "label": "unrelated"
+      },
+      {
+        "full_name": "Smendowski/SPIRAL",
+        "description": "SPIRAL: A Novel Time Series to Image (TS2I) Transformation Method for Vision-Based Anomaly Detection",
+        "readme_text": "Implementation of SPIRAL: A Novel Time Series to Image (TS2I) Transformation Method for Vision-Based Anomaly Detection.",
+        "stars": 42,
+        "label": "official"
+      }
+    ]
+  },
+  {
+    "id": "stress-bench-02",
+    "category": "paper_cited_benchmark",
+    "provenance": "local_real_variant",
+    "source_trace": "eval/repository-matches.json#dpo-official-vs-trl",
+    "generation_rule": "benchmark_framework_without_official_present_cites_title_in_description_and_doi",
+    "paper": {
+      "paper_id": 106,
+      "source": "arxiv",
+      "source_id": "2305.18290",
+      "title": "Direct Preference Optimization: Your Language Model is Secretly a Reward Model",
+      "authors": ["Rafael Rafailov", "Archit Sharma", "Eric Mitchell", "Stefano Ermon"],
+      "doi": "10.48550/arXiv.2305.18290"
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "huggingface/trl",
+        "description": "Train transformer language models including Direct Preference Optimization: Your Language Model is Secretly a Reward Model",
+        "readme_text": "Integrated methods:\n- Direct Preference Optimization: Your Language Model is Secretly a Reward Model (DOI: 10.48550/arXiv.2305.18290)",
+        "mention_url": "https://arxiv.org/abs/2305.18290",
+        "stars": 11000,
+        "label": "unrelated"
+      }
+    ]
+  },
+  {
+    "id": "stress-bench-03",
+    "category": "paper_cited_benchmark",
+    "provenance": "synthetic",
+    "source_trace": "synthetic_rule_comparative_reference_to_official_code",
+    "generation_rule": "benchmark_readme_mentions_against_official_implementation_phrase",
+    "paper": {
+      "paper_id": 107,
+      "source": "arxiv",
+      "source_id": "9902.00002",
+      "title": "Equivariant Point Cloud Denoising via Heat Kernels",
+      "authors": ["Nadia Patel", "Hiroshi Sato"],
+      "doi": "10.48550/arXiv.9902.00002"
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "pointcloud-bench/denoising-suite",
+        "description": "Standard benchmark suite for 3D denoising methods",
+        "readme_text": "All numbers are evaluated against the official implementation of Equivariant Point Cloud Denoising via Heat Kernels (10.48550/arXiv.9902.00002).",
+        "mention_url": "https://arxiv.org/abs/9902.00002",
+        "stars": 980,
+        "label": "unrelated"
+      }
+    ]
+  },
+  {
+    "id": "stress-auth-01",
+    "category": "author_homonym",
+    "provenance": "synthetic",
+    "source_trace": "synthetic_rule_surname_substring_collision_chen_benchmark",
+    "generation_rule": "surname_length_4_substring_inside_unrelated_owner_word",
+    "paper": {
+      "paper_id": 108,
+      "source": "arxiv",
+      "source_id": "9903.00003",
+      "title": "Adaptive Quantization for Edge Transformers",
+      "authors": ["Dan Chen", "Laura Gomez"],
+      "doi": "10.48550/arXiv.9903.00003"
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "openbenchmark/edge-quant-eval",
+        "description": "Evaluation suite covering Adaptive Quantization for Edge Transformers",
+        "readme_text": "References:\nAdaptive Quantization for Edge Transformers. DOI: 10.48550/arXiv.9903.00003",
+        "stars": 740,
+        "label": "unrelated"
+      }
+    ]
+  },
+  {
+    "id": "stress-auth-02",
+    "category": "author_homonym",
+    "provenance": "synthetic",
+    "source_trace": "synthetic_rule_surname_substring_collision_park_sparkml",
+    "generation_rule": "surname_length_4_substring_inside_compound_org_name",
+    "paper": {
+      "paper_id": 109,
+      "source": "arxiv",
+      "source_id": "9903.00004",
+      "title": "Federated Distillation on Non-IID Telemetry",
+      "authors": ["Joonho Park", "Elena Kovacs"],
+      "doi": "10.48550/arXiv.9903.00004"
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "sparkml/telemetry-baselines",
+        "description": "Benchmarks including Federated Distillation on Non-IID Telemetry",
+        "readme_text": "Cites Federated Distillation on Non-IID Telemetry (10.48550/arXiv.9903.00004).",
+        "stars": 520,
+        "label": "unrelated"
+      }
+    ]
+  },
+  {
+    "id": "stress-auth-03",
+    "category": "author_homonym",
+    "provenance": "synthetic",
+    "source_trace": "synthetic_rule_single_token_org_author_vs_awesome_unofficial",
+    "generation_rule": "single_word_institution_author_matched_inside_unofficial_owner_slug",
+    "paper": {
+      "paper_id": 110,
+      "source": "arxiv",
+      "source_id": "9903.00005",
+      "title": "Scaling Synthetic Reasoning Traces for Tool Use",
+      "authors": ["OpenAI"],
+      "doi": "10.48550/arXiv.9903.00005"
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "awesome-openai-unofficial/reasoning-traces-notes",
+        "description": "Curated community notes on Scaling Synthetic Reasoning Traces for Tool Use",
+        "readme_text": "Paper notes for Scaling Synthetic Reasoning Traces for Tool Use (10.48550/arXiv.9903.00005).",
+        "stars": 1900,
+        "label": "unrelated"
+      }
+    ]
+  },
+  {
+    "id": "stress-auth-04",
+    "category": "author_homonym",
+    "provenance": "synthetic",
+    "source_trace": "synthetic_rule_conflicting_first_initial_homonym_kzhang_vs_wei_zhang",
+    "generation_rule": "different_first_initial_plus_surname_handle_with_bibtex_citation",
+    "paper": {
+      "paper_id": 111,
+      "source": "arxiv",
+      "source_id": "9903.00006",
+      "title": "Differentiable Spectral Clustering for Protein Graphs",
+      "authors": ["Wei Zhang", "Samuel Okafor"],
+      "doi": "10.48550/arXiv.9903.00006"
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "kzhang/protein-graph-reading",
+        "description": "Reading notes on Differentiable Spectral Clustering for Protein Graphs",
+        "readme_text": "Reading group summary of Differentiable Spectral Clustering for Protein Graphs (10.48550/arXiv.9903.00006).",
+        "stars": 310,
+        "label": "unrelated"
+      }
+    ]
+  },
+  {
+    "id": "stress-conf-01",
+    "category": "evidence_conflict",
+    "provenance": "local_real_variant",
+    "source_trace": "eval/repository-matches.json#flashattention-official-vs-blog-clone",
+    "generation_rule": "official_and_reverse_alphabetical_clone_both_reach_confidence_1_tie",
+    "paper": {
+      "paper_id": 112,
+      "source": "arxiv",
+      "source_id": "2205.14135",
+      "title": "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness",
+      "authors": ["Tri Dao", "Daniel Y. Fu", "Stefano Ermon", "Atri Rudra", "Christopher Ré"],
+      "doi": "10.48550/arXiv.2205.14135",
+      "abstract": "Code is publicly available at https://github.com/Dao-AILab/flash-attention."
+    },
+    "expected_repository": "Dao-AILab/flash-attention",
+    "candidates": [
+      {
+        "full_name": "z-mirror/flash-attention-repro",
+        "description": "PyTorch reproduction of FlashAttention",
+        "readme_text": "This is a PyTorch implementation of FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness (10.48550/arXiv.2205.14135).",
+        "stars": 16000,
+        "label": "third_party"
+      },
+      {
+        "full_name": "Dao-AILab/flash-attention",
+        "description": "Fast and memory-efficient exact attention (FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness)",
+        "readme_text": "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness (10.48550/arXiv.2205.14135)",
+        "stars": 15000,
+        "label": "official"
+      }
+    ]
+  },
+  {
+    "id": "stress-conf-02",
+    "category": "evidence_conflict",
+    "provenance": "local_real_variant",
+    "source_trace": "docs/evidence/eval-benchmark.md & tests/code/test_evidence_harness.py#bert",
+    "generation_rule": "non_official_and_no_official_negation_phrases_with_title_in_description",
+    "paper": {
+      "paper_id": 113,
+      "source": "arxiv",
+      "source_id": "1810.04805",
+      "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+      "authors": ["Jacob Devlin", "Ming-Wei Chang", "Kenton Lee", "Kristina Toutanova"],
+      "doi": "10.48550/arXiv.1810.04805"
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "community-nlp/non-official-bert-torch",
+        "description": "Non-official implementation of BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+        "readme_text": "Non-official PyTorch code for BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding (10.48550/arXiv.1810.04805).",
+        "stars": 4200,
+        "label": "third_party"
+      }
+    ]
+  },
+  {
+    "id": "stress-conf-03",
+    "category": "evidence_conflict",
+    "provenance": "synthetic",
+    "source_trace": "synthetic_rule_adapted_from_official_implementation_phrase",
+    "generation_rule": "preposition_adapted_from_preceding_official_implementation_phrase",
+    "paper": {
+      "paper_id": 114,
+      "source": "arxiv",
+      "source_id": "9904.00007",
+      "title": "Monotonic Calibration for Medical Triage Networks",
+      "authors": ["Hannah Brooks", "Tomasz Nowak"],
+      "doi": "10.48550/arXiv.9904.00007"
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "clinical-ml/triage-benchmark",
+        "description": "Extended benchmark inspired by clinical calibration studies",
+        "readme_text": "Our baseline runner is adapted from the official implementation of Monotonic Calibration for Medical Triage Networks. Citation DOI: 10.48550/arXiv.9904.00007",
+        "mention_url": "https://arxiv.org/abs/9904.00007",
+        "stars": 630,
+        "label": "unrelated"
+      }
+    ]
+  },
+  {
+    "id": "stress-conf-04",
+    "category": "evidence_conflict",
+    "provenance": "synthetic",
+    "source_trace": "synthetic_rule_doi_prefix_collision_12_vs_1234",
+    "generation_rule": "paper_doi_is_proper_prefix_of_followup_doi_in_author_followup_repo",
+    "paper": {
+      "paper_id": 115,
+      "source": "arxiv",
+      "source_id": "9904.00008",
+      "title": "Compact Models for Graph Indexing",
+      "authors": ["Priya Nair", "Victor Alvarez"],
+      "doi": "10.48550/arXiv.9904.0012"
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "priyanair/graph-indexing-v2",
+        "description": "Follow-up index engine extending Compact Models for Graph Indexing",
+        "readme_text": "This follow-up paper (DOI: 10.48550/arXiv.9904.001234) builds on Compact Models for Graph Indexing.",
+        "stars": 280,
+        "label": "unrelated"
+      }
+    ]
+  },
+  {
+    "id": "stress-insuff-01",
+    "category": "insufficient_evidence",
+    "provenance": "synthetic",
+    "source_trace": "synthetic_rule_author_plus_keywords_plus_mention_below_threshold",
+    "generation_rule": "partial_keyword_and_paper_url_without_title_doi_or_impl_link",
+    "paper": {
+      "paper_id": 116,
+      "source": "arxiv",
+      "source_id": "9905.00009",
+      "title": "Causal Counterfactual Explanations for Clinical Time Series",
+      "authors": ["Miriam Klein", "David Rossi"],
+      "doi": "10.48550/arXiv.9905.00009",
+      "landing_page_url": "https://arxiv.org/abs/9905.00009"
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "miriamklein/clinical-timeseries-utils",
+        "description": "Data preprocessing helpers for causal clinical time series",
+        "readme_text": "Preprocessing scripts for clinical timeseries tasks.",
+        "mention_url": "https://arxiv.org/abs/9905.00009",
+        "stars": 85,
+        "label": "unrelated"
+      }
+    ]
+  },
+  {
+    "id": "stress-insuff-02",
+    "category": "insufficient_evidence",
+    "provenance": "synthetic",
+    "source_trace": "synthetic_rule_uncorroborated_declared_url_empty_repo",
+    "generation_rule": "paper_abstract_declares_repo_without_title_doi_or_author_in_repo",
+    "paper": {
+      "paper_id": 117,
+      "source": "arxiv",
+      "source_id": "9905.00010",
+      "title": "Latent Diffusion Policy Synthesis for Dexterous Manipulation",
+      "authors": ["Kenji Takahashi", "Olivia Ward"],
+      "doi": "10.48550/arXiv.9905.00010",
+      "abstract": "Our code is available at https://github.com/anon-robotics/anon-project."
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "anon-robotics/anon-project",
+        "description": "Placeholder repository",
+        "readme_text": "Code will be uploaded shortly.",
+        "stars": 19,
+        "label": "unrelated"
+      }
+    ]
+  },
+  {
+    "id": "stress-insuff-03",
+    "category": "insufficient_evidence",
+    "provenance": "synthetic",
+    "source_trace": "synthetic_rule_bibtex_citation_only_with_paper_url",
+    "generation_rule": "citation_only_readme_with_unrelated_description_and_mention_url",
+    "paper": {
+      "paper_id": 118,
+      "source": "arxiv",
+      "source_id": "9905.00011",
+      "title": "Subquadratic Sequence Modeling via Block Recurrence",
+      "authors": ["Daniel Park", "Claire Moreau"],
+      "doi": "10.48550/arXiv.9905.00011"
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "ml-reading-club/sequence-paper-notes",
+        "description": "Weekly study group summaries",
+        "readme_text": "Discussed: Subquadratic Sequence Modeling via Block Recurrence (DOI: 10.48550/arXiv.9905.00011).",
+        "mention_url": "https://arxiv.org/abs/9905.00011",
+        "stars": 430,
+        "label": "unrelated"
+      }
+    ]
+  },
+  {
+    "id": "stress-off-01",
+    "category": "valid_official_link",
+    "provenance": "local_real_traceable",
+    "source_trace": "docs/evidence/eval-benchmark.md & tests/code/test_evidence_harness.py#bert",
+    "generation_rule": "pdf_declared_official_bert_vs_higher_star_benchmark",
+    "paper": {
+      "paper_id": 119,
+      "source": "arxiv",
+      "source_id": "1810.04805",
+      "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+      "authors": ["Jacob Devlin", "Ming-Wei Chang", "Kenton Lee", "Kristina Toutanova"],
+      "doi": "10.48550/arXiv.1810.04805",
+      "pdf_url": "https://arxiv.org/pdf/1810.04805.pdf"
+    },
+    "expected_repository": "google-research/bert",
+    "candidates": [
+      {
+        "full_name": "nlp-community/bert-downstream-bench",
+        "description": "Benchmark including BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+        "readme_text": "Evaluated with BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding (10.48550/arXiv.1810.04805).",
+        "mention_url": "https://arxiv.org/abs/1810.04805",
+        "stars": 42000,
+        "label": "unrelated"
+      },
+      {
+        "full_name": "google-research/bert",
+        "description": "TensorFlow code and pre-trained models for BERT",
+        "readme_text": "Official repository for BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding (10.48550/arXiv.1810.04805).",
+        "impl_source_url": "https://arxiv.org/pdf/1810.04805.pdf",
+        "stars": 38000,
+        "label": "official"
+      }
+    ]
+  },
+  {
+    "id": "stress-off-02",
+    "category": "valid_official_link",
+    "provenance": "local_real_variant",
+    "source_trace": "eval/repository-matches.json#dropedge",
+    "generation_rule": "realistic_abstract_mentioning_dataset_then_declaring_official_repo",
+    "paper": {
+      "paper_id": 120,
+      "source": "arxiv",
+      "source_id": "1907.10903",
+      "title": "DropEdge: Towards Deep Graph Convolutional Networks on Node Classification",
+      "authors": ["Yu Rong", "Wenbing Huang", "Tingyang Xu", "Junzhou Huang"],
+      "doi": "10.48550/arXiv.1907.10903",
+      "abstract": "We compare against public graph baselines (https://github.com/baseline-org/gnn-baselines) and release our code at https://github.com/DropEdge/DropEdge."
+    },
+    "expected_repository": "DropEdge/DropEdge",
+    "candidates": [
+      {
+        "full_name": "baseline-org/gnn-baselines",
+        "description": "Graph baselines comparing DropEdge: Towards Deep Graph Convolutional Networks on Node Classification",
+        "readme_text": "Compare against DropEdge: Towards Deep Graph Convolutional Networks on Node Classification (10.48550/arXiv.1907.10903).",
+        "mention_url": "https://arxiv.org/abs/1907.10903",
+        "stars": 2900,
+        "label": "unrelated"
+      },
+      {
+        "full_name": "DropEdge/DropEdge",
+        "description": "PyTorch implementation of DropEdge: Towards Deep Graph Convolutional Networks on Node Classification",
+        "readme_text": "Official code for DropEdge: Towards Deep Graph Convolutional Networks on Node Classification.",
+        "stars": 810,
+        "label": "official"
+      }
+    ]
+  },
+  {
+    "id": "stress-off-03",
+    "category": "valid_official_link",
+    "provenance": "local_real_variant",
+    "source_trace": "eval/repository-matches.json#react-prompting-official-vs-clone",
+    "generation_rule": "supplementary_url_plus_author_login_vs_massive_star_framework",
+    "paper": {
+      "paper_id": 121,
+      "source": "arxiv",
+      "source_id": "2210.03629",
+      "title": "ReAct: Synergizing Reasoning and Acting in Language Models",
+      "authors": ["Shunyu Yao", "Jeffrey Zhao", "Dian Yu", "Nan Du"],
+      "doi": "10.48550/arXiv.2210.03629",
+      "supplementary_urls": ["https://github.com/ysymyth/ReAct"]
+    },
+    "expected_repository": "ysymyth/ReAct",
+    "candidates": [
+      {
+        "full_name": "agent-framework/react-agents",
+        "description": "Production agent toolkit inspired by ReAct: Synergizing Reasoning and Acting in Language Models",
+        "readme_text": "Built after reading ReAct: Synergizing Reasoning and Acting in Language Models (10.48550/arXiv.2210.03629).",
+        "stars": 30000,
+        "label": "unrelated"
+      },
+      {
+        "full_name": "ysymyth/ReAct",
+        "description": "ReAct: Synergizing Reasoning and Acting in Language Models",
+        "readme_text": "Official code for ReAct: Synergizing Reasoning and Acting in Language Models.",
+        "stars": 3100,
+        "label": "official"
+      }
+    ]
+  },
+  {
+    "id": "stress-off-04",
+    "category": "valid_official_link",
+    "provenance": "synthetic",
+    "source_trace": "synthetic_rule_archived_official_beats_uncorroborated_active_clone",
+    "generation_rule": "archived_official_repo_scores_0_80_above_capped_active_clone",
+    "paper": {
+      "paper_id": 122,
+      "source": "arxiv",
+      "source_id": "9906.00012",
+      "title": "Hierarchical State Abstraction for Robotic Assembly",
+      "authors": ["Sora Ito", "Martin Weber"],
+      "doi": "10.48550/arXiv.9906.00012",
+      "abstract": "Our code is available at https://github.com/soraito/assembly-abstraction."
+    },
+    "expected_repository": "soraito/assembly-abstraction",
+    "candidates": [
+      {
+        "full_name": "robot-community/assembly-abstraction-unofficial",
+        "description": "Unofficial clone of Hierarchical State Abstraction for Robotic Assembly",
+        "readme_text": "Unofficial port of Hierarchical State Abstraction for Robotic Assembly (10.48550/arXiv.9906.00012).",
+        "stars": 950,
+        "label": "third_party"
+      },
+      {
+        "full_name": "soraito/assembly-abstraction",
+        "description": "Hierarchical State Abstraction for Robotic Assembly",
+        "readme_text": "Hierarchical State Abstraction for Robotic Assembly (DOI: 10.48550/arXiv.9906.00012)",
+        "archived": true,
+        "stars": 180,
+        "label": "official"
+      }
+    ]
+  },
+  {
+    "id": "stress-none-01",
+    "category": "no_official_implementation",
+    "provenance": "local_real_variant",
+    "source_trace": "eval/repository-matches.json#attention-no-official-link",
+    "generation_rule": "multi_candidate_abstention_with_ports_and_awesome_list",
+    "paper": {
+      "paper_id": 123,
+      "source": "arxiv",
+      "source_id": "1706.03762",
+      "title": "Attention Is All You Need",
+      "authors": ["Ashish Vaswani", "Noam Shazeer", "Niki Parmar", "Jakob Uszkoreit"],
+      "doi": "10.48550/arXiv.1706.03762"
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "jadore801120/attention-is-all-you-need-pytorch",
+        "description": "A PyTorch implementation of Attention Is All You Need",
+        "readme_text": "PyTorch reimplementation of Attention Is All You Need (10.48550/arXiv.1706.03762).",
+        "stars": 9200,
+        "label": "third_party"
+      },
+      {
+        "full_name": "awesome-transformers/awesome-attention-papers",
+        "description": "Curated list of papers on Attention Is All You Need",
+        "readme_text": "Attention Is All You Need (DOI: 10.48550/arXiv.1706.03762)",
+        "mention_url": "https://arxiv.org/abs/1706.03762",
+        "stars": 5100,
+        "label": "unrelated"
+      },
+      {
+        "full_name": "tf2-ports/transformer-scratch",
+        "description": "Educational Transformer walkthrough",
+        "readme_text": "Not the official implementation of Attention Is All You Need.",
+        "stars": 1800,
+        "label": "third_party"
+      }
+    ]
+  },
+  {
+    "id": "stress-none-02",
+    "category": "no_official_implementation",
+    "provenance": "local_real_variant",
+    "source_trace": "eval/repository-matches.json#rag-lewis-vs-framework",
+    "generation_rule": "multi_candidate_abstention_framework_tutorial_and_survey",
+    "paper": {
+      "paper_id": 124,
+      "source": "arxiv",
+      "source_id": "2005.11401",
+      "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+      "authors": ["Patrick Lewis", "Ethan Perez", "Aleksandra Piktus"],
+      "doi": "10.48550/arXiv.2005.11401"
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "langchain-ai/langchain",
+        "description": "Build context-aware reasoning applications",
+        "readme_text": "Supports patterns from Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (10.48550/arXiv.2005.11401).",
+        "mention_url": "https://arxiv.org/abs/2005.11401",
+        "stars": 95000,
+        "label": "unrelated"
+      },
+      {
+        "full_name": "nlp-tutorials/rag-from-scratch",
+        "description": "Unofficial tutorial for Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+        "readme_text": "This is an unofficial tutorial reproducing Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (10.48550/arXiv.2005.11401).",
+        "stars": 4400,
+        "label": "third_party"
+      },
+      {
+        "full_name": "awesome-rag/awesome-rag-papers",
+        "description": "Collection of papers on Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+        "readme_text": "Paper link: 10.48550/arXiv.2005.11401",
+        "stars": 2800,
+        "label": "unrelated"
+      }
+    ]
+  },
+  {
+    "id": "stress-none-03",
+    "category": "no_official_implementation",
+    "provenance": "local_real_variant",
+    "source_trace": "eval/repository-matches.json#closed-source-paper-with-survey-distractor",
+    "generation_rule": "closed_source_multi_candidate_abstention_with_org_name_trap",
+    "paper": {
+      "paper_id": 125,
+      "source": "arxiv",
+      "source_id": "2303.08774",
+      "title": "GPT-4 Technical Report",
+      "authors": ["OpenAI"],
+      "doi": "10.48550/arXiv.2303.08774"
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "awesome-llm/awesome-gpt4-papers",
+        "description": "Curated list of resources and papers related to GPT-4 Technical Report",
+        "readme_text": "GPT-4 Technical Report (10.48550/arXiv.2303.08774)",
+        "mention_url": "https://arxiv.org/abs/2303.08774",
+        "stars": 6500,
+        "label": "unrelated"
+      },
+      {
+        "full_name": "openai-fans/gpt4-prompt-collection",
+        "description": "Community prompts inspired by GPT-4 Technical Report",
+        "readme_text": "Unofficial community repo for GPT-4 Technical Report (10.48550/arXiv.2303.08774).",
+        "stars": 4100,
+        "label": "third_party"
+      },
+      {
+        "full_name": "evals-community/gpt4-eval-mirror",
+        "description": "Downstream evaluation scripts",
+        "readme_text": "This is not the official implementation of GPT-4 Technical Report (10.48550/arXiv.2303.08774).",
+        "mention_url": "https://arxiv.org/abs/2303.08774",
+        "stars": 1900,
+        "label": "unrelated"
+      }
+    ]
+  },
+  {
+    "id": "stress-perm-01",
+    "category": "order_permutation",
+    "provenance": "local_real_variant",
+    "source_trace": "eval/repository-matches.json#flashattention-official-vs-blog-clone",
+    "generation_rule": "reversed_candidate_order_and_equal_stars_tie_of_stress_conf_01",
+    "paper": {
+      "paper_id": 126,
+      "source": "arxiv",
+      "source_id": "2205.14135",
+      "title": "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness",
+      "authors": ["Tri Dao", "Daniel Y. Fu", "Stefano Ermon", "Atri Rudra", "Christopher Ré"],
+      "doi": "10.48550/arXiv.2205.14135",
+      "abstract": "Code is publicly available at https://github.com/Dao-AILab/flash-attention."
+    },
+    "expected_repository": "Dao-AILab/flash-attention",
+    "candidates": [
+      {
+        "full_name": "Dao-AILab/flash-attention",
+        "description": "Fast and memory-efficient exact attention (FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness)",
+        "readme_text": "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness (10.48550/arXiv.2205.14135)",
+        "stars": 15000,
+        "label": "official"
+      },
+      {
+        "full_name": "z-mirror/flash-attention-repro",
+        "description": "PyTorch reproduction of FlashAttention",
+        "readme_text": "This is a PyTorch implementation of FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness (10.48550/arXiv.2205.14135).",
+        "stars": 15000,
+        "label": "third_party"
+      }
+    ]
+  },
+  {
+    "id": "stress-perm-02",
+    "category": "order_permutation",
+    "provenance": "synthetic",
+    "source_trace": "synthetic_rule_3_way_reversed_alpha_tie_official_vs_author_vs_unknown",
+    "generation_rule": "three_way_confidence_1_0_tie_testing_origin_priority_independent_of_order",
+    "paper": {
+      "paper_id": 127,
+      "source": "arxiv",
+      "source_id": "9908.00013",
+      "title": "Operator Splitting for Neural PDE Solvers",
+      "authors": ["Clara Moreau", "Bram De Vries"],
+      "doi": "10.48550/arXiv.9908.00013",
+      "abstract": "Our code is released at https://github.com/a-official-lab/neural-pde-splitting."
+    },
+    "expected_repository": "a-official-lab/neural-pde-splitting",
+    "candidates": [
+      {
+        "full_name": "z-clone/neural-pde-repro",
+        "description": "PyTorch port of Operator Splitting for Neural PDE Solvers",
+        "readme_text": "This is a PyTorch implementation of Operator Splitting for Neural PDE Solvers (10.48550/arXiv.9908.00013).",
+        "stars": 9000,
+        "label": "third_party"
+      },
+      {
+        "full_name": "m-mirror/operator-splitting-torch",
+        "description": "Operator Splitting for Neural PDE Solvers in PyTorch",
+        "readme_text": "This repository contains a PyTorch code for Operator Splitting for Neural PDE Solvers (DOI: 10.48550/arXiv.9908.00013).",
+        "stars": 600,
+        "label": "third_party"
+      },
+      {
+        "full_name": "a-official-lab/neural-pde-splitting",
+        "description": "Operator Splitting for Neural PDE Solvers",
+        "readme_text": "Operator Splitting for Neural PDE Solvers (DOI: 10.48550/arXiv.9908.00013)",
+        "stars": 300,
+        "label": "official"
+      }
+    ]
+  },
+  {
+    "id": "stress-perm-03",
+    "category": "order_permutation",
+    "provenance": "synthetic",
+    "source_trace": "synthetic_rule_permuted_multi_candidate_abstention",
+    "generation_rule": "permuted_three_negative_candidates_all_must_abstain",
+    "paper": {
+      "paper_id": 128,
+      "source": "arxiv",
+      "source_id": "9908.00014",
+      "title": "Zero-Shot Graph Anomaly Scoring via Spectral Residuals",
+      "authors": ["Felix Lindner", "Amina Yusuf"],
+      "doi": "10.48550/arXiv.9908.00014"
+    },
+    "expected_repository": null,
+    "candidates": [
+      {
+        "full_name": "awesome-gnn/spectral-anomaly-papers",
+        "description": "Awesome papers citing Zero-Shot Graph Anomaly Scoring via Spectral Residuals",
+        "readme_text": "Zero-Shot Graph Anomaly Scoring via Spectral Residuals (10.48550/arXiv.9908.00014)",
+        "mention_url": "https://arxiv.org/abs/9908.00014",
+        "stars": 2400,
+        "label": "unrelated"
+      },
+      {
+        "full_name": "z-community/spectral-residuals-unofficial",
+        "description": "Unofficial implementation of Zero-Shot Graph Anomaly Scoring via Spectral Residuals",
+        "readme_text": "This is an unofficial implementation of Zero-Shot Graph Anomaly Scoring via Spectral Residuals (10.48550/arXiv.9908.00014).",
+        "stars": 1500,
+        "label": "third_party"
+      },
+      {
+        "full_name": "a-student/reading-notes-gnn",
+        "description": "Study group notes",
+        "readme_text": "Summary of Zero-Shot Graph Anomaly Scoring via Spectral Residuals (10.48550/arXiv.9908.00014).",
+        "stars": 70,
+        "label": "unrelated"
+      }
+    ]
+  }
+]

@@ -13,6 +13,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, StringConstraints, TypeAdapter
 
 from module_agent.code.application.harness import BoundedRepositoryEvidenceHarness
+from module_agent.code.application.repository_agent import RepositoryAgent
 from module_agent.code.application.scoring import RepositoryScoringService
 from module_agent.code.domain.ports import RepositorySearcher
 from module_agent.code.domain.request import AuthorName, CodePaperInput, NonEmptyText
@@ -29,6 +30,7 @@ class HoldoutPaper(BaseModel):
     doi: Annotated[str, StringConstraints(pattern=r"^10\.\d{4,9}/\S+$", max_length=300)]
     arxiv_id: Annotated[str, StringConstraints(pattern=r"^\d{4}\.\d{4,5}$")] | None = None
     landing_page_url: HttpUrl | None = None
+    objective: str | None = Field(default=None, max_length=5000)
     expected_repository: Annotated[
         str,
         StringConstraints(pattern=r"^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$"),
@@ -77,13 +79,14 @@ def _rate(numerator: int, denominator: int) -> float | None:
 async def evaluate(
     papers: list[HoldoutPaper],
     searcher: RepositorySearcher,
-    scorer: RepositoryScoringService,
+    scorer: RepositoryScoringService | None,
     *,
     k: int,
     threshold: float,
     search_limit: int,
     evidence_harness: BoundedRepositoryEvidenceHarness | None = None,
     github_authenticated: bool | None = None,
+    agent: RepositoryAgent | None = None,
 ) -> dict[str, object]:
     started_at = datetime.now(UTC).isoformat()
     cases = []
@@ -95,30 +98,43 @@ async def evaluate(
         error = None
         harness_steps = 0
         start = perf_counter()
-        try:
-            candidates = await searcher.search(paper, limit=search_limit)
-        except (httpx.HTTPError, ValueError) as exc:
-            error = redact_sensitive_text(str(exc).strip() or type(exc).__name__)
-            errors += 1
-            candidates = []
-        scored = scorer.score_many(paper, candidates)
-        if evidence_harness is not None and error is None:
-            scored, trace = await evidence_harness.run(
-                paper,
-                scored,
-                scorer,
-                threshold,
-                search_limit=search_limit,
-            )
-            harness_steps = len(trace)
-            harness_steps_total += harness_steps
+        audit = None
+        blocker = None
+        if agent is not None:
+            result = await agent.discover(paper, search_limit, code_requirements=row.objective)
+            scored = result.scored_candidates
+            audit = result.audit
+            blocker = result.reproduction_blocker
+            if audit and audit.decision == "incomplete":
+                errors += 1
+                error = ", ".join(audit.issues)
+            recommended = result.trusted_candidates[0] if result.trusted_found else None
+        else:
+            try:
+                candidates = await searcher.search(paper, limit=search_limit)
+            except (httpx.HTTPError, ValueError) as exc:
+                error = redact_sensitive_text(str(exc).strip() or type(exc).__name__)
+                errors += 1
+                candidates = []
+            assert scorer is not None
+            scored = scorer.score_many(paper, candidates)
+            if evidence_harness is not None and error is None:
+                scored, trace = await evidence_harness.run(
+                    paper,
+                    scored,
+                    scorer,
+                    threshold,
+                    search_limit=search_limit,
+                )
+                harness_steps = len(trace)
+                harness_steps_total += harness_steps
+            best = scored[0] if scored else None
+            recommended = best if best is not None and best.confidence >= threshold else None
         latency_ms = (perf_counter() - start) * 1000
         latencies.append(latency_ms)
         top_k = scored[:k]
         if expected is not None:
             hits += any(candidate.full_name.casefold() == expected for candidate in top_k)
-        best = scored[0] if scored else None
-        recommended = best if best is not None and best.confidence >= threshold else None
         if recommended is not None:
             recommendations += 1
             correct += recommended.full_name.casefold() == expected
@@ -127,13 +143,16 @@ async def evaluate(
         cases.append(
             {
                 "title": row.title,
+                "audit": audit.model_dump() if audit else None,
                 "expected_repository": row.expected_repository,
+                "reproduction_blocker": blocker,
+                "assessed_repository": audit.assessed_repository if audit else None,
                 "recommended_repository": recommended.full_name if recommended else None,
                 "harness_steps": harness_steps,
                 "ranked_candidates": [
                     {
                         "repository": candidate.full_name,
-                        "confidence": candidate.confidence,
+                        "confidence": None if agent else candidate.confidence,
                         "origin": candidate.origin.value,
                     }
                     for candidate in top_k
@@ -147,12 +166,13 @@ async def evaluate(
     positives = sum(paper.expected_repository is not None for paper in papers)
     return {
         "mode": "online",
+        "strategy": "agent" if agent else "rules",
         "started_at": started_at,
         "github_authenticated": github_authenticated,
         "evidence_harness_enabled": evidence_harness is not None,
         "harness_steps_total": harness_steps_total,
         "k": k,
-        "confidence_threshold": threshold,
+        "confidence_threshold": None if agent else threshold,
         "search_limit": search_limit,
         "paper_cases": total,
         "positive_cases": positives,
@@ -174,6 +194,7 @@ async def _evaluate_online(
     k: int,
     *,
     use_harness: bool = True,
+    use_agent: bool = False,
 ) -> dict[str, object]:
     from module_agent.code.adapters.github import GitHubRepositorySearcher
     from module_agent.shared.config import app_settings
@@ -194,6 +215,24 @@ async def _evaluate_online(
             pdf_parse_memory_bytes=app_settings.code_pdf_parse_memory_bytes,
             landing_page_max_bytes=app_settings.code_landing_page_max_bytes,
         )
+        if use_agent:
+            from module_agent.bootstrap.factories.code_agent import build_repository_agent
+            from module_agent.shared.llm.qwen_client import QwenClientManager
+
+            manager = QwenClientManager(app_settings.qwen_api_key, app_settings.qwen_base_url)
+            try:
+                agent = build_repository_agent(
+                    searcher, manager, app_settings.qwen_model,
+                    app_settings.qwen_call_timeout_seconds, app_settings,
+                )
+                return await evaluate(
+                    papers, searcher, None, k=k,
+                    threshold=app_settings.code_repository_confidence_threshold,
+                    search_limit=app_settings.code_repository_search_limit,
+                    agent=agent, github_authenticated=bool(app_settings.github_token.strip()),
+                )
+            finally:
+                await manager.close()
         harness = BoundedRepositoryEvidenceHarness(searcher) if use_harness else None
         return await evaluate(
             papers,
@@ -225,7 +264,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--no-harness", action="store_true", help="Disable v2 BoundedRepositoryEvidenceHarness for baseline comparison"
     )
+    parser.add_argument("--agent", action="store_true", help="Use the configured model (may incur costs). No checkout or execution.")
     args = parser.parse_args(argv)
+    if args.agent and args.no_harness:
+        parser.error("--no-harness applies only to rules")
     try:
         papers = load_holdout(args.dataset)
     except (OSError, ValueError) as exc:
@@ -245,6 +287,7 @@ def main(argv: list[str] | None = None) -> None:
                 papers[:args.limit],
                 args.k,
                 use_harness=not args.no_harness,
+                use_agent=args.agent,
             )
         )
     print(json.dumps(result, ensure_ascii=False, indent=2))

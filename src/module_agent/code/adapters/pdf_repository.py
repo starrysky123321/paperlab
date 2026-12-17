@@ -229,6 +229,7 @@ async def download_text(
     *,
     max_bytes: int = MAX_TEXT_BYTES,
     timeout_seconds: float = 15.0,
+    allow_redirects: bool = True,
 ) -> str:
     """安全下载有大小限制的论文落地页文本。"""
     if max_bytes <= 0 or timeout_seconds <= 0:
@@ -243,6 +244,7 @@ async def download_text(
             url,
             max_bytes=max_bytes,
             require_pdf_header=False,
+            allow_redirects=allow_redirects,
         )
     return content.decode("utf-8", errors="replace")
 
@@ -253,6 +255,7 @@ async def _download_with_client(
     *,
     max_bytes: int,
     require_pdf_header: bool,
+    allow_redirects: bool = True,
 ) -> bytes:
     """下载 PDF，并逐跳检查重定向目标。"""
     current_url = url
@@ -266,6 +269,8 @@ async def _download_with_client(
             follow_redirects=False,
         ) as response:
             if response.is_redirect:
+                if not allow_redirects:
+                    raise PdfDownloadError("Unexpected redirect from project page")
                 location = response.headers.get("location")
                 if not location:
                     raise PdfDownloadError(

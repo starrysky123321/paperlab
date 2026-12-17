@@ -1,4 +1,5 @@
 import asyncio
+import re
 from typing import Any
 
 import httpx
@@ -6,7 +7,7 @@ from pypdf.errors import PyPdfError
 
 from module_agent.code.adapters.paper_links import PaperLinkRepositorySearcher
 from module_agent.code.adapters.pdf_repository import (
-    PdfRepositorySearcher,
+    PdfRepositorySearcher, download, extract_pdf_links,
     get_github_repository,
 )
 from module_agent.code.domain.errors import (
@@ -20,7 +21,7 @@ from module_agent.code.domain.repository import (
     RepositoryEvidenceType,
 )
 from module_agent.code.domain.request import CodePaperInput
-from module_agent.code.domain.github_links import declared_implementation_links
+from module_agent.code.domain.github_links import declared_implementation_links, valid_repository_name
 from module_agent.shared.logging import logger
 
 
@@ -248,15 +249,14 @@ class GitHubRepositorySearcher:
             raise RepositoryEvidenceLookupError("GitHub lookup failed") from exc
 
     async def _search_by_query(
-        self, query: str, *, limit: int
+        self, query: str, *, limit: int, metadata_only: bool = False
     ) -> list[RepositoryCandidate]:
         response = await self.client.get(
             "/search/repositories",
             params={
                 "q": f"{query} in:name,description,readme",
                 "per_page": limit,
-                "sort": "stars",
-                "order": "desc",
+                **({} if metadata_only else {"sort": "stars", "order": "desc"}),
             },
             headers=self._headers(),
         )
@@ -268,8 +268,17 @@ class GitHubRepositorySearcher:
         parsed = [
             candidate
             for item in items[:limit]
+            if not (
+                metadata_only
+                and isinstance(item, dict)
+                and (
+                    item.get("private") or item.get("visibility", "public") != "public"
+                )
+            )
             if (candidate := self._parse_candidate(item)) is not None
         ]
+        if metadata_only:
+            return parsed
         readmes = await self._fetch_readmes_concurrently(
             [candidate.full_name for candidate in parsed]
         )
@@ -325,15 +334,98 @@ class GitHubRepositorySearcher:
         try:
             response = await self.client.get(
                 f"/repos/{full_name}/readme",
-                headers={**self._headers(), "Accept": "application/vnd.github.raw+json"},
+                headers={
+                    **self._headers(),
+                    "Accept": "application/vnd.github.raw+json",
+                },
             )
             if response.status_code == 404:
                 return None
             response.raise_for_status()
         except httpx.HTTPError as error:
-            logger.warning("Repository README unavailable | repository={} error_type={}",full_name,type(error).__name__)
+            logger.warning(
+                "Repository README unavailable | repository={} error_type={}",
+                full_name,
+                type(error).__name__,
+            )
             return None
         return response.text
+
+    async def pdf_links(self, url: str, limit: int) -> list[str]:
+        content = await download(
+            url, max_bytes=self.pdf_max_bytes, timeout_seconds=self.pdf_timeout_seconds
+        )
+        return await extract_pdf_links(
+            content,
+            timeout_seconds=self.pdf_parse_timeout_seconds,
+            max_pages=self.pdf_max_pages,
+            max_links=limit,
+            max_memory_bytes=self.pdf_parse_memory_bytes,
+        )
+
+    async def find_candidates(
+        self, query: str, limit: int
+    ) -> list[RepositoryCandidate]:
+        return await self._search_by_query(query, limit=limit, metadata_only=True)
+
+    async def inspect_repository(self, name: str) -> RepositoryCandidate:
+        if not valid_repository_name(name):
+            raise ValueError("Invalid GitHub repository name")
+        response = await self.client.get(
+            f"/repos/{name}", headers=self._headers(), follow_redirects=False
+        )
+        moved_id = None
+        if response.status_code in (301, 308):
+            # Only GitHub's permanent redirect to an immutable repository ID.
+            target = response.url.join(response.headers.get("location", ""))
+            match = re.fullmatch(r"/repositories/([1-9][0-9]*)", target.path)
+            if not match or target != response.url.copy_with(path=target.path):
+                raise ValueError("Unexpected GitHub repository redirect")
+            moved_id = int(match[1])
+            response = await self.client.get(
+                target, headers=self._headers(), follow_redirects=False
+            )
+        response.raise_for_status()
+        item = response.json()
+        if (
+            not isinstance(item, dict)
+            or (moved_id is not None and item.get("id") != moved_id)
+            or item.get("private")
+            or item.get("visibility", "public") != "public"
+        ):
+            raise ValueError("Public repository not found")
+        candidate = self._parse_candidate(item)
+        if candidate is None or not valid_repository_name(candidate.full_name):
+            raise ValueError("Invalid GitHub repository identity")
+        if moved_id is not None:
+            candidate.redirected_from = name
+        elif candidate.full_name.casefold() != name.casefold():
+            raise ValueError("GitHub repository identity mismatch")
+        response = await self.client.get(
+            f"/repos/{candidate.full_name}/readme",
+            headers={**self._headers(), "Accept": "application/vnd.github.raw+json"},
+        )
+        if response.status_code != 404:
+            response.raise_for_status()
+            candidate.readme_text = response.text[:64000]
+        # Only top-level names. Do not download any files from the repository.
+        try:
+            listing = await self.client.get(
+                f"/repos/{candidate.full_name}/contents",
+                headers=self._headers(),
+                timeout=4,
+            )
+            if listing.status_code == 200 and isinstance(
+                entries := listing.json(), list
+            ):
+                candidate.root_entries = [
+                    entry["name"][:120]
+                    for entry in entries[:80]
+                    if isinstance(entry, dict) and isinstance(entry.get("name"), str)
+                ]
+        except (httpx.HTTPError, ValueError):
+            logger.debug("Optional repository root listing unavailable")
+        return candidate
 
     def _headers(self) -> dict[str, str]:
         """构造 GitHub API 版本和可选 Token 请求头。"""
@@ -369,6 +461,7 @@ class GitHubRepositorySearcher:
             repository_url=repository_url,
             owner_login=owner_login,
             description=item.get("description"),
+            homepage=item.get("homepage") or None,
             topics=item.get("topics") or [],
             default_branch=item.get("default_branch"),
             archived=bool(item.get("archived", False)),

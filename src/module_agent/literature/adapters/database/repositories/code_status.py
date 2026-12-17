@@ -31,7 +31,7 @@ class SqlAlchemyPaperCodeStatusWriter:
                     )
                     model.code_repository_confidence = (
                         artifact.confidence
-                        if artifact.repository_url is not None
+                        if artifact.repository_url is not None and artifact.discovery_audit is None
                         else None
                     )
                     model.code_repository_evidence = [

@@ -14,6 +14,7 @@ NonEmptyText = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1),
 ]
+MAX_CODE_AUTHORS = 100
 AuthorName = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=300),
@@ -33,7 +34,7 @@ class CodePaperInput(BaseModel):
     # 论文标题，用于仓库搜索和匹配。
     title: NonEmptyText
     # 作者姓名，用于识别作者仓库。
-    authors: list[AuthorName] = Field(default_factory=list, max_length=100)
+    authors: list[AuthorName] = Field(default_factory=list, max_length=MAX_CODE_AUTHORS)
     # DOI，用于验证仓库与论文的对应关系。
     doi: Annotated[str, StringConstraints(max_length=300)] | None = None
     # 摘要，为复现计划提供方法上下文。

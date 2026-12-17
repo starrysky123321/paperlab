@@ -1,4 +1,4 @@
-from module_agent.code.domain.request import CodePaperInput
+from module_agent.code.domain.request import MAX_CODE_AUTHORS, CodePaperInput
 from module_agent.shared.exceptions import UnsafePaperSelectionError
 from module_agent.literature.domain.repositories.paper import (
     PaperRepository,
@@ -67,7 +67,7 @@ class SelectedPaperCodeInputLoader:
                     source=paper.source,
                     source_id=paper.source_id,
                     title=paper.title,
-                    authors=paper.authors,
+                    authors=paper.authors[:MAX_CODE_AUTHORS],
                     doi=paper.doi,
                     abstract=paper.abstract,
                     landing_page_url=paper.landing_page_url,

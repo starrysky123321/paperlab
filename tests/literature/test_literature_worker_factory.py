@@ -88,6 +88,7 @@ def test_module_workflow_coordinator_factory_releases_sessions_and_reuses_state_
     assert coordinator.workflow_service.state_store is state_store
     get_github_client.assert_called_once_with()
     build_code_agent.assert_called_once_with(
+        discovery_settings=worker_factories.app_settings,
         github_client=github_client,
         github_token=worker_factories.app_settings.github_token,
         github_api_version=worker_factories.app_settings.github_api_version,

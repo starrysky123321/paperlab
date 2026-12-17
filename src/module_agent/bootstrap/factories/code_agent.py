@@ -3,6 +3,7 @@ from pathlib import Path
 import httpx
 
 from module_agent.code.adapters.git import GitRepositoryFetcher
+from module_agent.code.adapters.repository_web import read_page, search_web
 from module_agent.code.adapters.github import GitHubRepositorySearcher
 from module_agent.code.adapters.qwen_implementation import (
     QwenReproductionCodeGenerator,
@@ -14,8 +15,51 @@ from module_agent.code.adapters.workspace import LocalCodeWorkspace
 from module_agent.code.adapters.workspace_budget import LocalWorkspaceBudgetGuard
 from module_agent.code.application.agent import CodeAgent
 from module_agent.code.application.harness import BoundedRepositoryEvidenceHarness
+from module_agent.code.application.repository_agent import RepositoryAgent
+from module_agent.shared.config import AppSettings
+from module_agent.shared.llm.call import observed_model_call
+from module_agent.shared.llm.usage import capture_completion_usage
 from module_agent.shared.llm.qwen_client import QwenClientManager
 
+
+def build_repository_agent(
+    searcher: GitHubRepositorySearcher,
+    qwen_client_manager: QwenClientManager,
+    qwen_model: str,
+    llm_timeout_seconds: float,
+    discovery_settings: AppSettings,
+) -> RepositoryAgent:
+    qwen_client = qwen_client_manager.get_client()
+
+    async def decide(system: str, context: str) -> str:
+        async with observed_model_call(
+            stage="repository_discovery",
+            model=qwen_model,
+            timeout_seconds=min(llm_timeout_seconds, 20),
+        ) as call:
+            response = await qwen_client.chat.completions.create(
+                model=qwen_model.strip(),
+                messages=[
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": context},
+                ],
+                response_format={"type": "json_object"},
+                max_tokens=1536,
+                temperature=0,
+            )
+            call.usage = capture_completion_usage(response)
+            return response.choices[0].message.content or ""
+
+    return RepositoryAgent(
+        searcher,
+        decide,
+        steps=discovery_settings.code_repository_agent_steps,
+        seconds=discovery_settings.code_repository_agent_seconds,
+        search_web=search_web
+        if discovery_settings.code_repository_web_search
+        else None,
+        read_page=read_page if discovery_settings.code_repository_web_search else None,
+    )
 
 def build_code_agent(
         *,
@@ -35,6 +79,7 @@ def build_code_agent(
         pdf_parse_memory_bytes: int = 512 * 1024 * 1024,
         landing_page_max_bytes: int = 2 * 1024 * 1024,
         llm_timeout_seconds: float = 180.0,
+        discovery_settings: AppSettings | None = None,
     ) -> CodeAgent:
     """组装 Code Agent 的外部适配器和应用服务。"""
     searcher = GitHubRepositorySearcher(
@@ -64,7 +109,14 @@ def build_code_agent(
         root=workspace_root,
     )
     
+    investigator = None
+    if discovery_settings and discovery_settings.code_repository_strategy == "agent":
+        investigator = build_repository_agent(
+            searcher, qwen_client_manager, qwen_model, llm_timeout_seconds, discovery_settings
+        )
+
     return CodeAgent(
+        repository_agent=investigator,
         searcher=searcher,
         fetcher=fetcher,
         planner=planner,
@@ -79,6 +131,6 @@ def build_code_agent(
         confidence_threshold=confidence_threshold,
         search_limit=search_limit,
         workspace_budget=LocalWorkspaceBudgetGuard(workspace_root),
-        evidence_harness=BoundedRepositoryEvidenceHarness(searcher),
+        evidence_harness=None if investigator else BoundedRepositoryEvidenceHarness(searcher),
     )
     

@@ -155,6 +155,10 @@ class AppSettings(BaseSettings):
     
     
     # 允许获取仓库的最低可信度。
+    code_repository_strategy: Literal["agent", "rules"] = "agent"
+    code_repository_web_search: bool = True
+    code_repository_agent_steps: int = Field(default=7, ge=2, le=12)
+    code_repository_agent_seconds: float = Field(default=90, gt=0, le=300)
     code_repository_confidence_threshold: float = Field(
         default=0.7,
         ge=0.0,

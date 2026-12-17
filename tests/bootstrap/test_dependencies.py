@@ -198,6 +198,7 @@ def test_code_agent_dependency_uses_shared_clients_and_settings(
     assert result is code_agent
     get_github_client.assert_called_once_with()
     factory.assert_called_once_with(
+        discovery_settings=api_dependencies.app_settings,
         github_client=github_client,
         github_token=api_dependencies.app_settings.github_token,
         github_api_version=(

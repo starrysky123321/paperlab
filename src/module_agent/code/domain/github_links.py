@@ -1,7 +1,7 @@
 """GitHub 地址规范化及论文自身实现声明的保守识别，不访问网络。"""
 
 import re
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlsplit
 
 
 GITHUB_PATTERN = re.compile(
@@ -24,6 +24,14 @@ _REFERENCE_CONTEXT = re.compile(
     r"|基准|数据集|已有|参考|引用|第三方|未公开|不提供",
     re.IGNORECASE,
 )
+
+
+def valid_repository_name(name: str) -> bool:
+    """Accept exactly one GitHub owner and repository, never a URL or a path."""
+    return bool(
+        re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]{1,100}", name)
+        and repository_key(f"https://github.com/{name}") == name.casefold()
+    )
 
 
 def parse_repository_url(url: str) -> tuple[str, str] | None:
@@ -106,3 +114,19 @@ def declared_implementation_links(text: str) -> list[str]:
         if key:
             links.setdefault(key, url)
     return list(links.values())
+
+
+def public_link(url: str) -> str | None:
+    try:
+        parts = urlsplit(url)
+        if (
+            parts.scheme != "https"
+            or not parts.hostname
+            or parts.username is not None
+            or parts.port not in (None, 443)
+            or len(url) > 1500
+        ):
+            return None
+        return parts._replace(fragment="").geturl()
+    except ValueError:
+        return None

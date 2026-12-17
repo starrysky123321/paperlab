@@ -100,3 +100,17 @@ def test_loader_rejects_known_retraction_even_if_selection_was_already_saved() -
     papers.get_by_ids.return_value=[make_paper(1)]
     with pytest.raises(UnsafePaperSelectionError):
         asyncio.run(loader.load(7,[1]))
+
+
+def test_large_collaboration_remains_selectable_without_mutating_paper() -> None:
+    loader, papers, runs = make_loader()
+    paper = make_paper(1)
+    authors = [f"Author {i}" for i in range(500)]
+    paper.authors = authors.copy()
+    papers.get_by_ids.return_value = [paper]
+    runs.get_run_papers.return_value = []
+
+    selected, = asyncio.run(loader.load(7, [1]))
+
+    assert selected.authors == authors[:100]
+    assert paper.authors == authors

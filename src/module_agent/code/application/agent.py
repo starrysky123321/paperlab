@@ -5,6 +5,7 @@ from module_agent.code.application.discovery import (
     discover_and_score_repositories,
 )
 from module_agent.code.application.harness import BoundedRepositoryEvidenceHarness
+from module_agent.code.application.repository_agent import RepositoryAgent
 from module_agent.code.application.scoring import RepositoryScoringService
 from module_agent.code.domain.artifact import (
     CodeAvailabilityStatus,
@@ -55,6 +56,7 @@ class CodeAgent:
         workspace_budget: WorkspaceBudgetGuard | None = None,
         max_concurrent_papers: int = 2,
         evidence_harness: BoundedRepositoryEvidenceHarness | None = None,
+        repository_agent: RepositoryAgent | None = None,
     ) -> None:
         """注入仓库搜索、获取、规划和工作区能力。"""
         if confidence_threshold < 0 or confidence_threshold > 1:
@@ -63,7 +65,7 @@ class CodeAgent:
             raise ValueError("search_limit 必须大于 0")
         if max_concurrent_papers < 1:
             raise ValueError("max_concurrent_papers 必须大于 0")
-        if scorer is None:
+        if repository_agent is None and scorer is None:
             scorer = RepositoryScoringService()
         
         self.searcher = searcher  # 发现仓库候选。
@@ -79,6 +81,7 @@ class CodeAgent:
         self.workspace_budget = workspace_budget
         self.max_concurrent_papers = max_concurrent_papers
         self.evidence_harness = evidence_harness
+        self.repository_agent = repository_agent
     
     
     async def run(self, request: CodeAgentRequest) -> list[CodeArtifact]:
@@ -242,17 +245,59 @@ class CodeAgent:
         request: CodeAgentRequest,
         paper: CodePaperInput,
     ) -> CodeArtifact:
-        """搜索并评分候选，决定获取仓库还是生成复现计划。"""
-        discovery = await discover_and_score_repositories(
-            paper,
-            searcher=self.searcher,
-            scorer=self.scorer,
-            confidence_threshold=self.confidence_threshold,
-            search_limit=self.search_limit,
-            evidence_harness=self.evidence_harness,
-        )
+        """由配置的检索策略选择仓库。"""
+        if self.repository_agent is not None:
+            discovery = await self.repository_agent.discover(
+                paper, self.search_limit, code_requirements=request.code_requirements
+            )
+        else:
+            assert self.scorer is not None
+            discovery = await discover_and_score_repositories(
+                paper,
+                searcher=self.searcher,
+                scorer=self.scorer,
+                confidence_threshold=self.confidence_threshold,
+                search_limit=self.search_limit,
+                evidence_harness=self.evidence_harness,
+            )
         harness_trace = discovery.harness_trace
         best = discovery.best_candidate
+        if best and (blocker := discovery.reproduction_blocker):
+            return CodeArtifact(
+                paper_id=paper.paper_id,
+                origin=CodeArtifactOrigin(best.origin.value),
+                status=CodeArtifactStatus.REPRODUCTION_BLOCKED,
+                reproduction_blocker=blocker,
+                repository_url=best.repository_url if discovery.trusted_found else None,
+                best_candidate_url=best.repository_url,
+                code_availability=CodeAvailabilityStatus.SOURCE_AVAILABLE
+                if discovery.trusted_found
+                else CodeAvailabilityStatus.UNKNOWN,
+                evidence=best.evidence,
+                discovery_audit=discovery.audit,
+                abstention_reason=discovery.abstention_reason,
+            )
+        if discovery.audit and not discovery.trusted_found:
+            incomplete = (
+                discovery.abstention_reason
+                == RepositoryAbstentionReason.DISCOVERY_INCOMPLETE
+            )
+            return CodeArtifact(
+                paper_id=paper.paper_id,
+                origin=CodeArtifactOrigin.UNKNOWN,
+                status=CodeArtifactStatus.FAILED,
+                best_candidate_url=best.repository_url if best else None,
+                confidence=best.confidence if best else 0,
+                evidence=best.evidence if best else [],
+                discovery_audit=discovery.audit,
+                abstention_reason=discovery.abstention_reason,
+                error=(
+                    "Repository discovery incomplete. Retry or review manually."
+                    if incomplete
+                    else discovery.audit.reason
+                    or "Repository suitability unverified. Manual review required."
+                ),
+            )
         if not discovery.trusted_found or best is None:
             try:
                 artifact = await self._build_reproduction_artifact(
@@ -298,6 +343,7 @@ class CodeAgent:
                     f"(confidence {candidate.confidence:g}): {exc}"
                 )
                 continue
+            artifact.discovery_audit = discovery.audit
             artifact.warnings = [*fetch_warnings, *artifact.warnings]
             artifact.evidence_harness_trace = harness_trace
             return artifact
@@ -311,6 +357,7 @@ class CodeAgent:
             evidence=best.evidence,
             abstention_reason=RepositoryAbstentionReason.FETCH_FAILED,
             evidence_harness_trace=harness_trace,
+            discovery_audit=discovery.audit,
             warnings=fetch_warnings,
             error=f"fetch_failed: Git could not fetch any of "
             f"{len(fetch_warnings)} trusted repository candidate(s)",

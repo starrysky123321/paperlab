@@ -291,6 +291,7 @@ def get_task_deletion_service() -> TaskDeletionService:
 def get_code_agent() -> CodeAgent:
     """获取对应记录。"""
     return build_code_agent(
+        discovery_settings=app_settings,
         github_client=github_client_manager.get_client(),
         github_token=app_settings.github_token,
         github_api_version=app_settings.github_api_version,

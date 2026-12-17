@@ -152,6 +152,7 @@ def build_literature_run_service(session: AsyncSession) -> LiteratureRunService:
 def _build_configured_code_agent() -> CodeAgent:
     """Build the shared Code Agent configuration used by workflow workers."""
     return build_code_agent(
+        discovery_settings=app_settings,
         github_client=github_client_manager.get_client(),
         llm_timeout_seconds=app_settings.qwen_call_timeout_seconds,
         github_token=app_settings.github_token,

@@ -36,6 +36,8 @@ class RepositoryEvidenceType(StrEnum):
     DOI = "doi"
     # 仓库内容包含完整论文标题。
     TITLE = "title"
+    # Agent 引用的工具原文。
+    SOURCE_QUOTE = "source_quote"
     # 仓库以引用形式提及论文。
     CITATION = "citation"
     # 仓库所有者与论文作者匹配。
@@ -72,6 +74,9 @@ class RepositoryCandidate(BaseModel):
     description: str | None = None
     # 仓库主题标签。
     topics: list[str] = Field(default_factory=list)
+    redirected_from: str | None = Field(default=None, exclude=True)
+    root_entries: list[str] = Field(default_factory=list, exclude=True)
+    homepage: str | None = Field(default=None, exclude=True)
     # README 文本，只用于评分，不写入持久化输出。
     readme_text: str | None = Field(default=None, exclude=True)
     # 仓库默认分支。

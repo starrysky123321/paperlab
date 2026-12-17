@@ -76,6 +76,20 @@ class ValidationAgent:
         request: ValidationRequest,
         artifact: CodeArtifact,
     ) -> ValidationReport:
+        if artifact.status is CodeArtifactStatus.REPRODUCTION_BLOCKED:
+            return self._build_report(
+                request,
+                artifact,
+                [
+                    ValidationCheck(
+                        kind=ValidationCheckKind.ARTIFACT_CONTRACT,
+                        status=ValidationCheckStatus.SKIPPED,
+                        summary=artifact.reproduction_blocker
+                        or "复现条件未满足，未执行代码。",
+                    )
+                ],
+                code_executed=False,
+            )
         try:
             checks = await self.static_validator.validate(artifact)
         except Exception as exc:

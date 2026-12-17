@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from module_agent.code.application.harness import BoundedRepositoryEvidenceHarness
 from module_agent.code.application.scoring import RepositoryScoringService
 from module_agent.code.domain.artifact import (
+    DiscoveryAudit,
     HarnessStepRecord,
     RepositoryAbstentionReason,
 )
@@ -22,7 +23,22 @@ class RepositoryDiscoveryResult:
     best_candidate: RepositoryCandidate | None
     trusted_found: bool
     abstention_reason: RepositoryAbstentionReason | None = None
+    audit: DiscoveryAudit | None = None
     harness_trace: list[HarnessStepRecord] = field(default_factory=list)
+
+    @property
+    def reproduction_blocker(self) -> str | None:
+        """Discovery can succeed independently of permission to start reproduction."""
+        if not self.audit or not self.audit.assessment:
+            return None
+        if not self.trusted_found and self.abstention_reason != RepositoryAbstentionReason.TASK_UNSUPPORTED:
+            return None
+        assessment = self.audit.assessment
+        if assessment.execution_blocker:
+            return assessment.execution_blocker
+        if not assessment.supports_requested_reproduction:
+            return self.audit.reason or "当前任务所需的实现尚未确认。"
+        return None
 
 
 async def discover_and_score_repositories(
