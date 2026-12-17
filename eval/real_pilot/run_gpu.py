@@ -18,7 +18,7 @@ IMAGE = 'sha256:a7b310e18cbc7eb99d5f5aa093aaab25c280b47ae0573cde9b35a3656fa6a78c
 
 
 def main():
-    DEFAULT_RESULTS.mkdir(exist_ok=True)
+    DEFAULT_RESULTS.mkdir(parents=True, exist_ok=True)
     run = Path(tempfile.mkdtemp(prefix='gpu-', dir=DEFAULT_RESULTS))
     print(run, flush=True)
     workspace = run / 'workspace'

@@ -20,11 +20,11 @@
 
 ## 复跑命令
 ```bash
-cd /usr/agent/module-agent-v2
+# Run from the repository root
 .venv/bin/python eval/memory_quality/run_short_term_eval.py \
   --phase post_fix \
-  --output /usr/agent/Antigravity-Memory-results/post_fix_short_term.json
+  --output workspaces/eval/memory/post_fix_short_term.json
 .venv/bin/python eval/memory_quality/run_long_term_eval.py \
   --phase post_fix \
-  --output /usr/agent/Antigravity-Memory-results/post_fix_long_term.json
+  --output workspaces/eval/memory/post_fix_long_term.json
 ```

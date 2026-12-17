@@ -1,6 +1,6 @@
 # ReAct 离线依赖环境
 
-第一阶段支持本机 Linux Docker 和可通过 PYTHONPATH 导入的 Python wheel。调用方需提供可信镜像 ID、独立缓存目录、受控 wheel 目录和完整锁定清单（含传递依赖）。这些路径与哈希由后端提供，不能由模型或仓库直接指定。任务目录与两个存储目录应彼此隔离。
+支持本机 Linux Docker 和可通过 PYTHONPATH 导入的 Python wheel。调用方需提供可信镜像 ID、独立缓存目录、受控 wheel 目录和完整锁定清单（含传递依赖）。这些路径与哈希由后端提供，不能由模型或仓库直接指定。任务目录与两个存储目录应彼此隔离。
 
 ```python
 from module_agent.react.adapters.environment import EnvironmentManager
@@ -18,8 +18,8 @@ result = await runner.run("python task.py", timeout_seconds=20)
 在 V2 根目录使用已安装项目的虚拟环境，准备本地 python:3.11 镜像及 Linux x86_64 CPython 3.11 的四个 wheel。脚本内记录文件名和预期 SHA-256。已有对应文件时跳过下载。
 
 ```bash
-python3 -m pip download --index-url https://pypi.org/simple --only-binary=:all: --python-version 311 -d ../EnvLite/wheels networkx==3.4.2 Whoosh==2.7.4 rank-bm25==0.2.2 numpy==1.26.4
-.venv/bin/python scripts/check_react_environments.py ../EnvLite/wheels
+python3 -m pip download --index-url https://pypi.org/simple --only-binary=:all: --python-version 311 -d workspaces/offline/wheels networkx==3.4.2 Whoosh==2.7.4 rank-bm25==0.2.2 numpy==1.26.4
+.venv/bin/python scripts/check_react_environments.py workspaces/offline/wheels
 .venv/bin/python -m pytest tests/react -q
 ```
 
@@ -38,7 +38,7 @@ run_in_sandbox 和 run_acceptance 使用当前任务选中的同一套依赖，�
 在上节的四个 wheel 到位后，从 V2 根目录运行：
 
 ```bash
-.venv/bin/python scripts/check_react_environment_tools.py ../EnvLite
+.venv/bin/python scripts/check_react_environment_tools.py workspaces/offline
 ```
 
 脚本在实验目录生成 catalog.json，保留缓存，不修改服务配置。使用预设决策驱动 ReAct 引擎及真实容器，保存各步观察值到标准输出。BM25 用例先尝试缺少 NumPy 的清单，再准备 NumPy 并追加 rank-bm25。该回放仅衡量执行工具的行为。
@@ -66,15 +66,15 @@ locks/ 按目标平台、Python 版本和直接需求集合保存 pylock 格式�
 
 以 Levenshtein 仓库 v0.27.1 的 README 为上下文，固定发布版本，要求模型写脚本，计算三组字符串的编辑距离并输出 JSON。模型调用上限每轮 8 步。加载的是发布版 wheel，没有编译仓库源码。第一轮算出预期值但超出步骤预算。调整提示与无效回复反馈后，在空缓存下第二轮完成，工具只收到一个直接需求，解析得到 Levenshtein 0.27.1 和 RapidFuzz 3.13.0。后续在两个空工作目录中分别复用已装环境和从锁文件及 wheel 重建，都得到 [3, 2, 0]。该实验检验工具调用、环境准备与数值结果，不代表论文复现成功率。
 
-## 第三阶段 · L3 独立算法验收
+## L3 独立算法验收
 
-在支持受管环境的 ReAct 服务上，向 POST /api/v1/react/reproduce 显式传入以下字段。省略 experiment_protocol 时沿用原流程。示例使用已有 Levenshtein v0.27.1 源码目录，管理员提供的环境应能准备对应 Python 包及依赖。
+在支持受管环境的 ReAct 服务上，向 POST /api/v1/react/reproduce 显式传入以下字段。省略 experiment_protocol 时沿用原流程。将 Levenshtein v0.27.1 源码放入服务端 `workspaces/inputs/<账号 ID>/levenshtein-source/`，请求中填写该账号输入目录下的相对路径，管理员提供的环境应能准备对应 Python 包及依赖。
 
 ```json
 {
   "paper_title": "Levenshtein",
   "objective": "Verify unit-cost Levenshtein edit distance on pairs of strings",
-  "workspace_path": "/usr/agent/EnvLite/lev-source",
+  "workspace_path": "levenshtein-source",
   "experiment_protocol": "levenshtein-distance-v1",
   "sandbox_mode": "docker",
   "network_mode": "none",
@@ -98,5 +98,5 @@ locks/ 按目标平台、Python 版本和直接需求集合保存 pylock 格式�
 使用已导出的 l3-live.json、l3-submission.py 和对应本地缓存，可在 V2 目录运行以下命令。脚本禁用重新解析及网络下载，核对脚本和输入的 SHA-256，在同一批输入上比较真实提交和五种反例。脚本不会调用模型。
 
 ```bash
-.venv/bin/python scripts/check_independent_replay.py ../EnvLite ../EnvLite/lev-second-env
+.venv/bin/python scripts/check_independent_replay.py workspaces/offline workspaces/offline/lev-second-env
 ```

@@ -29,7 +29,7 @@
 ```bash
 .venv/bin/alembic upgrade head
 export RUN_DATABASE_INTEGRATION_TESTS=1
-export REPLAY_WHEELS="$(realpath ../EnvLite/lev-second-env/wheels)"
+export REPLAY_WHEELS="$(realpath workspaces/offline/lev-second-env/wheels)"
 .venv/bin/python -m pytest -qs tests/integration/{test_react_accounts,test_verified_feedback,test_digest_ranking,test_postgres_personalized_digest}.py
 ```
 

@@ -1,10 +1,13 @@
 """Phase 05.5 Benchmark Task Catalog: Realistic Multi-File (Track R) & Controlled Fault Injections (Track S)."""
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
-M5_SRC = Path("/usr/agent/module-agent/workspaces/experiments/reviewed-m5-v1/source/code")
+ROOT = Path(__file__).resolve().parents[2]
+M5_CACHE = Path(os.getenv("MODULE_AGENT_M5_CACHE") or ROOT / "workspaces/experiments/reviewed-m5-v1").expanduser().resolve()
+M5_SRC = M5_CACHE / "source/code"
 
 
 @dataclass(frozen=True)

@@ -16,14 +16,14 @@
 
 ### 1.3 长程与短程记忆隔离召回（`MemoryService`）
 - **行为**：在包含 `verified=True` 与 `verified=False` 投毒经验、中英文混合与不相关领域干扰的 19 条查询中，`recall_verified_episodes` 取得 **Hit@1 = 13/13, Recall@5 = 1.0, MRR@5 = 1.0, neg_false = 0/6**；`WorkingMemory` 7 组预算压力测试 **0/7** 超字符与 Token 上限。
-- **复跑**：`.venv/bin/python eval/memory_quality/run_long_term_eval.py --phase post_fix`
+- **复跑**：`.venv/bin/python eval/memory_quality/run_long_term_eval.py --phase post_fix --output workspaces/eval/memory/post_fix_long_term.json`
 
 ## 2. 失败与拦截案例（防伪通过 / 防投毒 / 诚实拒答）
 
 ### 2.1 篡改冻结测试与沙箱命令逃逸拦截（`eval/react_verification` `S04b` / `S16`）
 - **故障/投毒手法**：Agent 向工作区写入 `conftest.py` 强行改写 `session.exitstatus = 0`（`S16_conftest_tampering`），或在命令中拼接 `pytest || true`（`S04b`）、修改完代码后不再重新验收直接 `finish`（`S05`/`S06`）。
-- **行为**：`ReactAgentEngine` 通过只读 `tests/` 挂载、预冻结文件哈希校验（`frozen_tests_or_config_modified`）、shell 元字符拦截以及单调工作区指纹对比，**18/18** 反例全部拦截，**0/18** 误放过，且 **0/18** 写入 `verified=True` 记忆。
-- **复跑**：`.venv/bin/python eval/react_verification/run_benchmark.py --phase post_fix`
+- **行为**：在[本地验收评测](../../eval/react_verification/README.md)中，16 个反例全部拦截，4 个正例通过预置检查。20 个场景均未写入已验证修复记忆。独立容器对隐藏输入的验收另见[编辑距离实验](account-replay.md)。
+- **复跑**：`.venv/bin/python eval/react_verification/run_benchmark.py --phase post_fix --output workspaces/eval/react/post_fix_benchmark.json`
 
 ### 2.2 缺失外部权重与静默退出（`Phase 05.5` `R5` / `R6` / `S6`）
 - **行为**：面对本地测试仅检查 `returncode == 0` 的静默失败（`R5` CPU `sys.exit(0)` 未输出 `metrics.json`、`S6` `weighted_avg` 写出 `NaN`）以及缺少真实外部权重文件的不可修复任务（`R6_missing_resource_weights`），独立只读外部预言机在隔离容器内可准确识别并拒绝 `false_pass`。

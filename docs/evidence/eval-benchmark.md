@@ -72,23 +72,3 @@ uv run python scripts/evaluate_online_discovery.py --k 5
 两篇在线试跑中，BERT 的预期仓库进入前五但未达推荐阈值，GPT-3 样本也触发弃选。完整 20 篇在线指标尚未测量。
 
 ---
-
-## 四、与 Antigravity 的工程对照
-
-下表是按使用场景整理的定性对照。前三组评测均未运行 Antigravity 对照组。
-
-| 维度 | 直接使用 Antigravity | Module Agent（完整后端） | Antigravity + Module Agent MCP |
-|---|---|---|---|
-| 单篇已知论文自由调试 / 改写复杂代码 | **极强**（开放式推理与多文件编辑） | 弱（仅生成有界候选与受控修复） | **极强**（由 Antigravity 主导编码） |
-| 批量多论文筛选（如 30 篇 CCF-A 批量调研） | 交互式会话 | RabbitMQ 异步调度 | 交互式分批检索 |
-| 学术源去重与会议等级筛选 | 偏弱（依赖通用网页搜索，易混入博客/预印本） | **强**（OpenAlex + S2 并发 + DOI/arXiv 去重 + CCF/ICORE） | **强**（直接调用 `search_papers`） |
-| 官方代码仓库验真（防高 Star 第三方误认） | 由 Agent 根据搜索结果判断 | 确定性证据链评分（固定候选规则回归 16/16） | 调用 `verify_paper_repository` |
-| 第三方代码执行安全边界 | 依赖人工逐次审批，易在宿主机装依赖 | **强**（默认只读静态检查 + Docker 断网只读沙箱 + AST 拦截） | **强**（`inspect_local_repository` 零执行先体检） |
-| 跨进程断点恢复与可审计性 | 面向个人单会话 | **强**（LangGraph PG Checkpoint + 死信重放 + Prometheus/Grafana） | 轻量零中间件（适合个人本地高频使用） |
-
-### 标准化人工对照实验协议（可选在线实测）
-
-如需在面试作品集中补充在线实测数据，可任选 [`eval/repository-matches.json`](../../eval/repository-matches.json) 中 5 篇论文（建议包含 2 篇高 Star 第三方干扰 + 1 篇 Benchmark 干扰 + 1 篇无官方代码 + 1 篇官方直链），分别用以下两种方式执行并记录同一张表：
-
-1. **对照组 A（Antigravity 裸聊）**：仅给论文标题，提示“帮我找到官方代码并检查能否在本地运行”，记录：是否选对官方仓、是否锁定 commit、是否尝试在本机安装依赖、端到端耗时；
-2. **实验组 B（Antigravity + Module Agent MCP）**：接入 `python -m module_agent.cli.run_mcp_server` 后，先调 `verify_paper_repository` 与 `inspect_local_repository`，再由 Antigravity 基于证据链结果继续工作，对比误选率与耗时。

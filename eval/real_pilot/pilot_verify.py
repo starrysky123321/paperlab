@@ -39,8 +39,9 @@ from module_agent.experiments.workspace import (
     verify_commit,
 )
 
-DEFAULT_CACHE = Path("/usr/agent/module-agent/workspaces/experiments/reviewed-m5-v1")
-DEFAULT_RESULTS = Path("/usr/agent/Antigravity-Pilot-results")
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_CACHE = Path(os.getenv("MODULE_AGENT_M5_CACHE") or ROOT / "workspaces/experiments/reviewed-m5-v1").expanduser().resolve()
+DEFAULT_RESULTS = ROOT / "workspaces/eval/pilot"
 DEFAULT_IMAGE = "module-agent-mnist-m5:pilot-20261107"
 
 

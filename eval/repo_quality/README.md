@@ -19,5 +19,5 @@ This directory holds frozen offline evaluation suites and the unified replay run
 ## Replay Command
 
 ```bash
-.venv/bin/python eval/repo_quality/run_repo_eval.py --phase post_fix --output /usr/agent/Antigravity-Repo-results/post_fix_repo_eval.json
+.venv/bin/python eval/repo_quality/run_repo_eval.py --phase post_fix --output workspaces/eval/repo/post_fix_repo_eval.json
 ```

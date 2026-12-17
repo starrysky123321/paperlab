@@ -60,7 +60,7 @@
 | 验证维度 | 实验场景 | 核心结果 | 详细记录 |
 | --- | --- | --- | --- |
 | **仓库归属识别** | 16 组固定候选对照测试 | 正确判断数由默认策略 **4 组 → 16 组**，证据不足时拒绝误推 | [demo-cases.md](docs/evidence/demo-cases.md) |
-| **防虚假通过验收** | 18 个模拟失败场景盲测 | 只读挂载 + 指纹校验 + 独立容器盲测，误报成功 **12 次 → 0 次** | [account-replay.md](docs/evidence/account-replay.md) |
+| **防虚假通过验收** | 20 个离线验收场景 | **16/16** 反例被拦截，**4/4** 正例通过，未写入未经验证的修复记忆 | [验收评测](eval/react_verification/README.md) |
 | **论文数值复现** | NetworkX 6 节点路径图示例 | 5 项核心实验指标均与论文原文一致（支持无模型独立复跑） | [networkx_pilot](eval/networkx_pilot/README.md) |
 | **个性化记忆排序** | 双账号相同候选对比实验 | 验证搜索、点赞、选文反馈驱动的排序分化与时间衰减效果 | [digest-ranking.md](eval/memory_quality/digest-ranking.md) |
 | **异步故障恢复** | 重复投递与任务中断测试 | 验证 Outbox / Inbox 去重、轮次校验与跨会话状态恢复 | [workflow-recovery.md](docs/evidence/workflow-recovery.md) |

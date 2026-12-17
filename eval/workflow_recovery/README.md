@@ -10,8 +10,8 @@ Deterministic offline fault-injection benchmark exercising production workflow s
 ## Replay Commands
 
 ```bash
-cd /usr/agent/module-agent-v2
-.venv/bin/python eval/workflow_recovery/run_fault_injection.py --phase post_fix --output /usr/agent/Antigravity-Workflow-results/post_fix_fault_injection.json
+# Run from the repository root
+.venv/bin/python eval/workflow_recovery/run_fault_injection.py --phase post_fix --output workspaces/eval/workflow/post_fix_fault_injection.json
 .venv/bin/python -m pytest -v tests/workflow tests/code/test_code_worker.py tests/code/test_code_completion_worker.py tests/code/test_code_outbox.py tests/code/test_code_dead_worker.py
 .venv/bin/ruff check src/module_agent/code/workers/code.py tests/workflow/test_workflow_recovery_faults.py eval/workflow_recovery/run_fault_injection.py
 ```

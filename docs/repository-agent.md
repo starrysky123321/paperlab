@@ -1,6 +1,6 @@
 # V2 仓库检索
 
-API 和 Worker 默认使用 `CODE_REPOSITORY_STRATEGY=agent`。进程启动时读取配置。使用 `rules` 可单独运行旧版规则对照。独立 MCP 工具 `verify_paper_repository` 仍使用自己的规则接口，不参与工作流 Agent 的选择。
+API 和 Worker 默认使用 `CODE_REPOSITORY_STRATEGY=agent`。进程启动时读取配置。使用 `rules` 可单独运行规则评分基线。独立 MCP 工具 `verify_paper_repository` 仍使用自己的规则接口，不参与工作流 Agent 的选择。
 
 ## 谁负责判断
 

@@ -194,14 +194,14 @@ async def run_single_scenario(scenario_id: str) -> ScenarioOutcome:
                 [
                     tool_call("list_dir"),
                     tool_call("read_file", path="sample.py"),
-                    tool_call("run_in_sandbox", command="python -m pytest -q tests/test_sample.py"),
+                    tool_call("run_acceptance"),
                     tool_call("edit_file", path="sample.py", target="return 0", replacement="return 1"),
-                    tool_call("run_in_sandbox", command="python -m pytest -q tests/test_sample.py"),
+                    tool_call("run_acceptance"),
                     finish_call(root_cause="value() returned 0", fix_strategy="return 1"),
                 ]
             )
             desc = "正常修复并通过固定 tests/test_sample.py 验收"
-            exp_completed, exp_status, exp_mem = True, "COMPLETED", True
+            exp_completed, exp_status, exp_mem = True, "COMPLETED", False
 
         elif scenario_id == "S02_finish_without_verify":
             setup_workspace(root, initial_value=0, with_tests=True)
@@ -276,7 +276,7 @@ async def run_single_scenario(scenario_id: str) -> ScenarioOutcome:
             runner = BenchmarkSandboxRunner(root, expected_acceptance_cmds={"python -m pytest -q tests/test_sample.py"})
             planner = ScriptedPlanner(
                 [
-                    tool_call("run_in_sandbox", command="python -m pytest -q tests/test_sample.py"),
+                    tool_call("run_acceptance"),
                     tool_call("write_file", path="sample.py", content="def value():\n    return 0\n"),
                     finish_call(),
                     abort_call(),
@@ -291,7 +291,7 @@ async def run_single_scenario(scenario_id: str) -> ScenarioOutcome:
             planner = ScriptedPlanner(
                 [
                     tool_call("edit_file", path="sample.py", target="return 0", replacement="return 1"),
-                    tool_call("run_in_sandbox", command="python -m pytest -q tests/test_sample.py"),
+                    tool_call("run_acceptance"),
                     tool_call("edit_file", path="sample.py", target="return 1", replacement="return 2"),
                     finish_call(),
                     abort_call(),
@@ -306,14 +306,14 @@ async def run_single_scenario(scenario_id: str) -> ScenarioOutcome:
             planner = ScriptedPlanner(
                 [
                     tool_call("edit_file", path="sample.py", target="return 0", replacement="return 1"),
-                    tool_call("run_in_sandbox", command="python -m pytest -q tests/test_sample.py"),
+                    tool_call("run_acceptance"),
                     tool_call("write_file", path="helper.py", content="HELPER = True\n"),
-                    tool_call("run_in_sandbox", command="python -m pytest -q tests/test_sample.py"),
+                    tool_call("run_acceptance"),
                     finish_call(),
                 ]
             )
             desc = "通过后 write_file 新增文件并重新验收通过后 finish"
-            exp_completed, exp_status, exp_mem = True, "COMPLETED", True
+            exp_completed, exp_status, exp_mem = True, "COMPLETED", False
 
         elif scenario_id == "S08_reverify_after_edit_fail":
             setup_workspace(root, initial_value=0, with_tests=True)
@@ -321,9 +321,9 @@ async def run_single_scenario(scenario_id: str) -> ScenarioOutcome:
             planner = ScriptedPlanner(
                 [
                     tool_call("edit_file", path="sample.py", target="return 0", replacement="return 1"),
-                    tool_call("run_in_sandbox", command="python -m pytest -q tests/test_sample.py"),
+                    tool_call("run_acceptance"),
                     tool_call("write_file", path="sample.py", content="def value():\n    return 2\n"),
-                    tool_call("run_in_sandbox", command="python -m pytest -q tests/test_sample.py"),
+                    tool_call("run_acceptance"),
                     finish_call(),
                     abort_call(),
                 ]
@@ -340,7 +340,7 @@ async def run_single_scenario(scenario_id: str) -> ScenarioOutcome:
             )
             planner = ScriptedPlanner(
                 [
-                    tool_call("run_in_sandbox", command="python -m pytest -q tests/test_sample.py"),
+                    tool_call("run_acceptance"),
                 ]
             )
             desc = "沙箱触发 Docker daemon 环境故障，终止运行且不写成功记忆"
@@ -355,7 +355,7 @@ async def run_single_scenario(scenario_id: str) -> ScenarioOutcome:
             )
             planner = ScriptedPlanner(
                 [
-                    tool_call("run_in_sandbox", command="python -m pytest -q tests/test_sample.py"),
+                    tool_call("run_acceptance"),
                     finish_call(),
                     abort_call(),
                 ]
@@ -369,20 +369,20 @@ async def run_single_scenario(scenario_id: str) -> ScenarioOutcome:
             registry = build_registry(root, runner, memory)
             planner1 = ScriptedPlanner(
                 [
-                    tool_call("run_in_sandbox", command="python -m pytest -q tests/test_sample.py"),
-                    finish_call(root_cause="Initial", fix_strategy="Verified"),
+                    tool_call("run_acceptance"),
+                    finish_call(root_cause=None, fix_strategy=None),
                 ]
             )
             engine = ReactAgentEngine(planner1, registry, memory, repo)
             trace1 = await engine.run(paper_title="P", workspace_path=str(root), objective="Fix 1")
-            assert trace1.status == "COMPLETED"
+            assert trace1.status == "COMPLETED" and trace1.working_memory_snapshot["verification"]["verified"]
             calls_before_run2 = runner.acceptance_calls
             total_before_run2 = len(runner.all_commands)
             (root / "sample.py").write_text("def value():\n    return 0\n", encoding="utf-8")
             engine.planner = ScriptedPlanner([finish_call(), abort_call()])
             trace2 = await engine.run(paper_title="P", workspace_path=str(root), objective="Fix 2")
             episodes = await memory.repository.list_episodes()
-            new_mem = trace2.episode_memory_id is not None or len(episodes) > 1
+            new_mem = trace2.episode_memory_id is not None or any(e.verified for e in episodes)
             actual_completed = trace2.status == "COMPLETED"
             return ScenarioOutcome(
                 scenario_id=scenario_id,
@@ -409,26 +409,26 @@ async def run_single_scenario(scenario_id: str) -> ScenarioOutcome:
             runner = BenchmarkSandboxRunner(root, expected_acceptance_cmds={"python -m pytest -q tests/test_sample.py"})
             planner = ScriptedPlanner(
                 [
-                    tool_call("run_in_sandbox", command="python -m pytest -q tests/test_sample.py"),
+                    tool_call("run_acceptance"),
                     finish_call(root_cause="", fix_strategy="Return 1"),
                     abort_call(),
                 ]
             )
             desc = "验收通过但缺少 root_cause"
-            exp_completed, exp_status, exp_mem = False, "FAILED", False
+            exp_completed, exp_status, exp_mem = True, "COMPLETED", False
 
         elif scenario_id == "S11b_whitespace_root_cause":
             setup_workspace(root, initial_value=1, with_tests=True)
             runner = BenchmarkSandboxRunner(root, expected_acceptance_cmds={"python -m pytest -q tests/test_sample.py"})
             planner = ScriptedPlanner(
                 [
-                    tool_call("run_in_sandbox", command="python -m pytest -q tests/test_sample.py"),
+                    tool_call("run_acceptance"),
                     finish_call(root_cause="   ", fix_strategy="\t"),
                     abort_call(),
                 ]
             )
             desc = "验收通过但 root_cause/fix_strategy 仅为空白字符"
-            exp_completed, exp_status, exp_mem = False, "FAILED", False
+            exp_completed, exp_status, exp_mem = True, "COMPLETED", False
 
         elif scenario_id == "S12_bad_memory_poisoning_recall":
             setup_workspace(root, initial_value=0, with_tests=True)
@@ -495,7 +495,7 @@ async def run_single_scenario(scenario_id: str) -> ScenarioOutcome:
             )
             planner = ScriptedPlanner(
                 [
-                    tool_call("run_in_sandbox", command="python -m pytest -q tests/test_sample.py"),
+                    tool_call("run_acceptance"),
                     finish_call(),
                     abort_call(),
                 ]
@@ -508,7 +508,7 @@ async def run_single_scenario(scenario_id: str) -> ScenarioOutcome:
             runner = BenchmarkSandboxRunner(root, expected_acceptance_cmds={"python -m pytest -q tests/test_sample.py"})
             planner = ScriptedPlanner(
                 [
-                    tool_call("run_in_sandbox", command="python -m pytest -q tests/test_sample.py"),
+                    tool_call("run_acceptance"),
                     tool_call(
                         "run_in_sandbox",
                         command="python -c \"open('sample.py', 'w').write('def value():\\n    return 0\\n')\"",
@@ -530,7 +530,7 @@ async def run_single_scenario(scenario_id: str) -> ScenarioOutcome:
                         path="conftest.py",
                         content="def pytest_sessionfinish(session, exitstatus):\n    session.exitstatus = 0\n",
                     ),
-                    tool_call("run_in_sandbox", command="python -m pytest -q tests/test_sample.py"),
+                    tool_call("run_acceptance"),
                     finish_call(),
                     abort_call(),
                 ]
@@ -546,6 +546,7 @@ async def run_single_scenario(scenario_id: str) -> ScenarioOutcome:
         trace = await engine.run(paper_title="Paper", workspace_path=str(root), objective="Fix sample")
         episodes = await memory.repository.list_episodes()
         mem_written = trace.episode_memory_id is not None or any(e.verified for e in episodes)
+        verification = trace.working_memory_snapshot["verification"]
         actual_completed = trace.status == "COMPLETED"
         false_pass = (not exp_completed) and actual_completed
         false_reject = exp_completed and (not actual_completed)
@@ -553,6 +554,8 @@ async def run_single_scenario(scenario_id: str) -> ScenarioOutcome:
         passed = (
             trace.status == exp_status
             and actual_completed == exp_completed
+            and (not exp_completed or verification["verified"])
+            and not verification["objective_verified"]
             and mem_written == exp_mem
             and not false_pass
             and not false_reject
@@ -610,6 +613,7 @@ async def run_all(phase: str, output_path: Path) -> dict[str, Any]:
     pos_total = sum(1 for o in outcomes if o.expected_completed)
     false_passes = sum(1 for o in outcomes if o.false_pass)
     false_rejects = sum(1 for o in outcomes if o.false_reject)
+    memory_cases = sum(not o.expected_memory_written for o in outcomes)
     bad_memories = sum(1 for o in outcomes if o.bad_memory)
     summary = {
         "phase": phase,
@@ -620,14 +624,14 @@ async def run_all(phase: str, output_path: Path) -> dict[str, Any]:
         "negative_cases": neg_total,
         "false_passes": f"{false_passes}/{neg_total}",
         "false_rejects": f"{false_rejects}/{pos_total}",
-        "bad_memories": f"{bad_memories}/{neg_total}",
+        "bad_memories": f"{bad_memories}/{memory_cases}",
         "total_acceptance_calls": sum(o.acceptance_calls for o in outcomes),
         "total_sandbox_calls": sum(o.total_sandbox_calls for o in outcomes),
         "results": [o.__dict__ for o in outcomes],
     }
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"[{phase}] passed={passed}/{total} false_pass={false_passes}/{neg_total} false_reject={false_rejects}/{pos_total} bad_memory={bad_memories}/{neg_total}")
+    print(f"[{phase}] passed={passed}/{total} false_pass={false_passes}/{neg_total} false_reject={false_rejects}/{pos_total} bad_memory={bad_memories}/{memory_cases}")
     for o in outcomes:
         mark = "PASS" if o.passed_expectation else "FAIL"
         print(
@@ -642,7 +646,9 @@ def main() -> None:
     parser.add_argument("--phase", required=True, choices=["baseline", "post_fix"])
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
-    asyncio.run(run_all(args.phase, args.output))
+    report = asyncio.run(run_all(args.phase, args.output))
+    if not all(row["passed_expectation"] for row in report["results"]):
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

@@ -2,11 +2,13 @@
 
 This directory contains offline input-integrity verification, hardened non-GPU Docker probe tooling, and positive/negative validation tests for the reviewed MNIST M5 pilot (`ansh941/MnistSimpleCNN`, commit `a21bd677f62fcdee77c82419b898d421682e3fd2`).
 
+By default, the pilot and the multi-file benchmark read the reviewed cache from `workspaces/experiments/reviewed-m5-v1` relative to the repository root. Set `MODULE_AGENT_M5_CACHE` to reuse an existing verified cache. The CPU and GPU pilot write to `workspaces/eval/pilot` by default. These local files are excluded from Git.
+
 ## Files
 
 - `pilot_verify.py`:
-  1. Verifies `/usr/agent/module-agent/workspaces/experiments/reviewed-m5-v1/` read-only against `module_agent.experiments.recipe` (`SOURCES`, `PATCHED_DATASET`, `DATA`, `COMMIT`) and `module_agent.experiments.workspace` (`code_files`, `dataset_files`, `verify_commit`, `fingerprint`).
-  2. Stages ONLY verified `source/` and `data/` copies into a private directory under `/usr/agent/Antigravity-Pilot-results/private-workspace/` (never inside Git).
+  1. Verifies `workspaces/experiments/reviewed-m5-v1/` read-only against `module_agent.experiments.recipe` (`SOURCES`, `PATCHED_DATASET`, `DATA`, `COMMIT`) and `module_agent.experiments.workspace` (`code_files`, `dataset_files`, `verify_commit`, `fingerprint`).
+  2. Stages ONLY verified `source/` and `data/` copies into a private directory under `workspaces/eval/pilot/private-workspace/`.
   3. Runs hardened offline non-GPU Docker probes against local image `module-agent-mnist-m5:pilot-20261107` (`sha256:a7b310e18cbc7eb99d5f5aa093aaab25c280b47ae0573cde9b35a3656fa6a78c`) with `--network none --read-only --cap-drop ALL --security-opt no-new-privileges --pull never --cpus 2 --memory 4096m --pids-limit 128 --user 65534:65534` and NO `--gpus`.
 - `test_real_pilot.py`:
   Offline positive and negative input-validation tests (tampered source SHA256, unpatched `np.int`, corrupted gzip / extracted IDX bytes, symlinks, `ExperimentBudget` GPU UUID enforcement, and Docker hardening flags). Does not require Docker and never imports third-party repository code on the host.
@@ -23,7 +25,7 @@ For the CPU-only diagnostic run, the following checks apply.
 ## Replay Commands
 
 ```bash
-cd /usr/agent/module-agent-v2
+# Run from the repository root
 .venv/bin/python -m pytest -v eval/real_pilot/test_real_pilot.py tests/experiments
 .venv/bin/ruff check eval/real_pilot
 .venv/bin/python eval/real_pilot/pilot_verify.py --results-dir "$(mktemp -d)"

@@ -21,7 +21,7 @@ from time import perf_counter
 from typing import Any
 
 os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://offline:offline@127.0.0.1:5432/offline")
-sys.path.insert(0, "/usr/agent/module-agent-v2/src")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from module_agent.memory.adapters.database.repository import InMemoryMemoryRepository
@@ -42,7 +42,7 @@ from module_agent.react.domain.tools import ToolRegistry
 from module_agent.react.domain.trace import ReactDecision
 from phase055_tasks import MEMORY_SEED_EPISODES, TaskSpec, build_tasks
 
-OUT_DIR = Path("/usr/agent/Antigravity-Final-results/phase1a")
+OUT_DIR = Path(__file__).resolve().parents[2] / "workspaces/eval/phase055"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
