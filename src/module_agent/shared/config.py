@@ -218,6 +218,7 @@ class AppSettings(BaseSettings):
 
     # 沙箱验证使用的固定镜像。
     validation_sandbox_image: str = ""
+    react_environment_root: Path | None = None
     # 验证阶段读取 Git 信息的超时时间。
     validation_git_timeout_seconds: float = Field(
         default=10.0,

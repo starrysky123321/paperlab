@@ -1,10 +1,97 @@
 import re
+import shlex
 from pathlib import Path
 from typing import Any, ClassVar, Protocol
 from pydantic import BaseModel
 from module_agent.react.domain.tools import ToolResult
 from module_agent.memory.application.service import MemoryService
 from module_agent.memory.domain.working_memory import WorkingMemory
+
+ENV_FAULT_MARKERS: tuple[str, ...] = (
+    'no space left on device',
+    'docker daemon',
+    'cannot connect to the docker',
+    'permission denied while trying to connect to the docker',
+    'is the docker daemon running',
+    'no such image',
+    'pull access denied',
+    'container runtime',
+    'sandbox unavailable',
+    'docker executable',
+    'cuda driver',
+    'temporary failure in name resolution',
+)
+
+EMPTY_TEST_RUN_MARKERS: tuple[str, ...] = (
+    'collected 0 items',
+    'no tests ran',
+    'ran 0 tests',
+    '0 tests ran',
+)
+
+
+def detect_env_fault(text: str) -> bool:
+    lowered = text.lower()
+    return any(marker in lowered for marker in ENV_FAULT_MARKERS)
+
+
+def detect_timeout(stderr: str, exit_code: int) -> bool:
+    return exit_code == 124 or 'command timed out.' in stderr.lower()
+
+
+def _runner_family(command: str) -> str | None:
+    try:
+        tokens = shlex.split(command)
+    except ValueError:
+        return None
+    if not tokens:
+        return None
+    head = Path(tokens[0]).name.lower()
+    if head in {'pytest', 'pytest.exe'}:
+        return 'pytest'
+    if head.startswith('python') and len(tokens) >= 3 and tokens[1] == '-m':
+        if tokens[2] == 'pytest':
+            return 'pytest'
+        if tokens[2] == 'unittest':
+            return 'unittest'
+    return None
+
+
+def evaluate_acceptance_output(
+    command: str,
+    stdout: str,
+    stderr: str,
+    exit_code: int,
+    *,
+    env_fault: bool,
+    timed_out: bool,
+) -> tuple[bool, str]:
+    """Evaluate sandbox output strictly against non-empty acceptance criteria."""
+    if env_fault:
+        return False, 'env_fault'
+    if timed_out:
+        return False, 'timeout'
+    if exit_code != 0:
+        return False, f'exit_code:{exit_code}'
+
+    combined = f'{stdout}\n{stderr}'
+    lowered = combined.lower()
+    if any(marker in lowered for marker in EMPTY_TEST_RUN_MARKERS):
+        return False, 'empty_test_run'
+
+    family = _runner_family(command)
+    if family == 'pytest':
+        if re.search(r'\b[1-9]\d*\s+(?:failed|errors?)\b', combined, re.IGNORECASE):
+            return False, 'pytest_reported_failures'
+        if not re.search(r'\b[1-9]\d*\s+passed\b', combined, re.IGNORECASE):
+            return False, 'missing_pytest_pass_summary'
+    elif family == 'unittest':
+        has_ran = bool(re.search(r'\bRan\s+[1-9]\d*\s+test', combined))
+        has_ok = bool(re.search(r'\bOK\b', combined))
+        has_failed = bool(re.search(r'\bFAILED\b', combined))
+        if not (has_ran and has_ok and not has_failed):
+            return False, 'empty_or_invalid_unittest_run'
+    return True, 'passed'
 
 
 def _resolve_safe_path(workspace_root: Path, rel_path: str) -> Path:
@@ -16,6 +103,24 @@ def _resolve_safe_path(workspace_root: Path, rel_path: str) -> Path:
     if not resolved.is_relative_to(root):
         raise ValueError('Path traversal outside workspace is forbidden')
     return resolved
+
+
+def _invalidate_pycache(workspace_root: Path, path: Path) -> None:
+    """Remove sibling bytecode cache for a modified Python file so re-verification reads fresh source."""
+    if path.suffix != '.py':
+        return
+    root = workspace_root.resolve()
+    pycache = path.parent / '__pycache__'
+    if not pycache.is_dir() or pycache.is_symlink():
+        return
+    for cached in pycache.glob(f'{path.stem}.*.pyc'):
+        if cached.is_symlink():
+            continue
+        try:
+            if cached.resolve().is_relative_to(root):
+                cached.unlink(missing_ok=True)
+        except OSError:
+            continue
 
 
 class _Tool:
@@ -88,6 +193,7 @@ class EditFileTool(_Tool):
         content = path.read_text(encoding='utf-8')
         if not target or content.count(target) != 1: raise ValueError('Target must occur exactly once')
         path.write_text(content.replace(target, replacement, 1), encoding='utf-8')
+        _invalidate_pycache(self.root, path)
         return self.result(f'Patched {relative}')
 
 
@@ -104,6 +210,7 @@ class WriteFileTool(_Tool):
             return self.result('', False, error='Anti-cheat: frozen test files cannot be edited')
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(args['content'], encoding='utf-8')
+        _invalidate_pycache(self.root, path)
         return self.result(f'Wrote {relative}')
 
 
@@ -118,7 +225,7 @@ class SandboxCommandRunner(Protocol):
 
 
 class RunInSandboxTool(_Tool):
-    name, description = 'run_in_sandbox', 'Run a verification command in the configured sandbox.'
+    name, description = 'run_in_sandbox', 'Run an ordinary command in the configured sandbox.'
     input_schema = {'type': 'object', 'properties': {'command': {'type': 'string'}, 'timeout_seconds': {'type': 'integer'}}, 'required': ['command']}
     def __init__(self, runner: SandboxCommandRunner, max_chars: int = 8000, *, command_timeout_seconds: int = 60):
         self.runner, self.max_chars = runner, max_chars
@@ -126,10 +233,106 @@ class RunInSandboxTool(_Tool):
     async def execute(self, args: dict[str, Any]) -> ToolResult:
         timeout = int(args.get('timeout_seconds', self.command_timeout_seconds))
         if not 1 <= timeout <= 3600: raise ValueError('Invalid timeout')
-        result = await self.runner.run(args['command'], timeout)
+        command = args['command']
+        try:
+            result = await self.runner.run(command, timeout)
+        except OSError as exc:
+            msg = str(exc) or type(exc).__name__
+            return self.result(
+                f'Environment fault: {msg}',
+                False,
+                error=msg,
+                metadata={'env_fault': True, 'exit_code': -1, 'timed_out': False},
+            )
         output = f'stdout:\n{result.stdout[:self.max_chars]}\nstderr:\n{result.stderr[:self.max_chars]}\nexit_code: {result.exit_code}'
-        fault = any(x in (result.stdout + result.stderr).lower() for x in ('no space left on device', 'docker daemon', 'cuda driver', 'temporary failure in name resolution'))
-        return self.result(output, result.exit_code == 0 and not fault, metadata={'env_fault': fault, 'exit_code': result.exit_code})
+        fault = result.exit_code != 0 and detect_env_fault(result.stdout + '\n' + result.stderr)
+        timed_out = detect_timeout(result.stderr, result.exit_code)
+        return self.result(
+            output,
+            result.exit_code == 0 and not fault and not timed_out,
+            metadata={
+                'env_fault': fault,
+                'exit_code': result.exit_code,
+                'timed_out': timed_out,
+            },
+        )
+
+
+class RunAcceptanceTool(_Tool):
+    name, description = 'run_acceptance', 'Run the executor-configured trusted acceptance verification suite.'
+    input_schema = {'type': 'object', 'properties': {'timeout_seconds': {'type': 'integer'}}}
+
+    def __init__(
+        self,
+        runner: SandboxCommandRunner | None = None,
+        acceptance_command: str | None = None,
+        max_chars: int = 8000,
+        *,
+        command_timeout_seconds: int = 60,
+    ):
+        self.runner = runner
+        self.acceptance_command = acceptance_command.strip() if isinstance(acceptance_command, str) and acceptance_command.strip() else None
+        self.max_chars = max_chars
+        self.command_timeout_seconds = command_timeout_seconds
+
+    async def execute(self, args: dict[str, Any]) -> ToolResult:
+        timeout = int(args.get('timeout_seconds', self.command_timeout_seconds))
+        if not 1 <= timeout <= 3600:
+            raise ValueError('Invalid timeout')
+        if self.runner is None or not self.acceptance_command:
+            return self.result(
+                'No trusted acceptance verification criteria are configured or found in this workspace.',
+                False,
+                error='No trusted acceptance criteria',
+                metadata={
+                    'acceptance_available': False,
+                    'acceptance_ok': False,
+                    'acceptance_status': 'no_trusted_acceptance',
+                    'env_fault': False,
+                    'timed_out': False,
+                },
+            )
+        try:
+            result = await self.runner.run(self.acceptance_command, timeout)
+        except OSError as exc:
+            msg = str(exc) or type(exc).__name__
+            return self.result(
+                f'Environment fault: {msg}',
+                False,
+                error=msg,
+                metadata={
+                    'acceptance_available': True,
+                    'acceptance_ok': False,
+                    'acceptance_status': 'env_fault',
+                    'env_fault': True,
+                    'exit_code': -1,
+                    'timed_out': False,
+                },
+            )
+        output = f'stdout:\n{result.stdout[:self.max_chars]}\nstderr:\n{result.stderr[:self.max_chars]}\nexit_code: {result.exit_code}'
+        fault = result.exit_code != 0 and detect_env_fault(result.stdout + '\n' + result.stderr)
+        timed_out = detect_timeout(result.stderr, result.exit_code)
+        acceptance_ok, acceptance_status = evaluate_acceptance_output(
+            self.acceptance_command,
+            result.stdout,
+            result.stderr,
+            result.exit_code,
+            env_fault=fault,
+            timed_out=timed_out,
+        )
+        return self.result(
+            output,
+            acceptance_ok,
+            error=None if acceptance_ok else f'Acceptance verification failed ({acceptance_status})',
+            metadata={
+                'acceptance_available': True,
+                'acceptance_ok': acceptance_ok,
+                'acceptance_status': acceptance_status,
+                'env_fault': fault,
+                'exit_code': result.exit_code,
+                'timed_out': timed_out,
+            },
+        )
 
 
 class RecallMemoryTool(_Tool):
@@ -137,7 +340,11 @@ class RecallMemoryTool(_Tool):
     input_schema = {'type': 'object', 'properties': {'query': {'type': 'string'}, 'error_category': {'type': 'string'}, 'limit': {'type': 'integer'}}, 'required': ['query']}
     def __init__(self, memory_service: MemoryService): self.service = memory_service
     async def execute(self, args: dict[str, Any]) -> ToolResult:
-        entries = await self.service.recall_episodes(query=args['query'], error_category=args.get('error_category'), limit=min(100, max(1, int(args.get('limit', 5)))))
+        entries = await self.service.recall_verified_episodes(
+            query=args['query'],
+            error_category=args.get('error_category'),
+            limit=min(100, max(1, int(args.get('limit', 5)))),
+        )
         return self.result('\n'.join(e.model_dump_json(exclude={'embedding'}) for e in entries if e.verified) or 'No verified fixes found.')
 
 

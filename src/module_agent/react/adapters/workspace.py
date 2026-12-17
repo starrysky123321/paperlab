@@ -55,6 +55,66 @@ async def prepare_reproduction_workspace(*, trace_id: str, repo_url: str | None,
     return destination.resolve()
 
 
+_ISOLATED_SKIP_DIRS: frozenset[str] = frozenset(
+    {'.git', '__pycache__', '.pytest_cache', '.mypy_cache', '.ruff_cache', '.venv', 'venv', 'node_modules'}
+)
+
+
+def prepare_isolated_artifact_workspace(
+    *,
+    trace_id: str,
+    source_workspace: Path,
+    expected_artifacts: tuple[str, ...],
+    base_dir: Path,
+) -> Path:
+    """Create a clean isolated working copy excluding pre-existing expected artifacts without modifying originals."""
+    if not re.fullmatch(r'[A-Za-z0-9_-]+', trace_id):
+        raise ValueError('Invalid trace_id')
+    src_root = source_workspace.expanduser().resolve()
+    if not src_root.is_dir():
+        raise ValueError('source_workspace must be an existing directory')
+    base_root = base_dir.expanduser().resolve()
+    dest_root = (base_root / trace_id).resolve()
+    if not dest_root.is_relative_to(base_root) or dest_root == base_root:
+        raise ValueError('Invalid isolated workspace destination')
+    if dest_root.is_relative_to(src_root) or src_root.is_relative_to(dest_root):
+        raise ValueError('Isolated workspace destination cannot be nested under or contain source_workspace')
+    if dest_root.exists():
+        raise ValueError('Isolated workspace destination already exists')
+
+    excluded = set(expected_artifacts)
+    files_to_copy: list[tuple[Path, Path]] = []
+    dirs_to_create: set[Path] = set()
+    for dirpath, dirnames, filenames in os.walk(src_root, topdown=True, followlinks=False):
+        current = Path(dirpath)
+        dirnames[:] = sorted(
+            d for d in dirnames
+            if d not in _ISOLATED_SKIP_DIRS and not (current / d).is_symlink()
+        )
+        rel_dir = current.relative_to(src_root)
+        dirs_to_create.add(dest_root / rel_dir)
+        for fname in sorted(filenames):
+            if fname.endswith(('.pyc', '.pyo')):
+                continue
+            src_file = current / fname
+            if src_file.is_symlink():
+                continue
+            resolved = src_file.resolve()
+            if not resolved.is_relative_to(src_root):
+                continue
+            rel_posix = resolved.relative_to(src_root).as_posix()
+            if rel_posix in excluded:
+                continue
+            files_to_copy.append((resolved, dest_root / rel_dir / fname))
+
+    dest_root.mkdir(parents=True, exist_ok=False)
+    for d in sorted(dirs_to_create):
+        d.mkdir(parents=True, exist_ok=True)
+    for src_f, dst_f in files_to_copy:
+        shutil.copy2(src_f, dst_f)
+    return dest_root
+
+
 def cleanup_managed_workspaces(base_dir: Path, *, active_trace_ids: set[str] | None = None,
                                trace_id: str | None = None) -> dict[str, int]:
     root = base_dir.resolve()
