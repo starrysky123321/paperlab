@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from collections.abc import Awaitable, Callable
@@ -10,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from module_agent.auth.api.dependencies import CurrentUser
 from module_agent.memory.adapters.database.repository import SqlAlchemyMemoryRepository
 from module_agent.memory.application.service import MemoryService
 from module_agent.memory.domain.working_memory import WorkingMemory
@@ -54,6 +56,22 @@ async def get_react_session():
         yield session
 
 
+def get_owner_id(user: CurrentUser) -> str:
+    return user.id
+
+
+Owner = Annotated[str, Depends(get_owner_id)]
+
+
+def account_root(section: str, owner_id: str) -> Path:
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", owner_id):
+        raise HTTPException(status_code=403, detail="Invalid workspace owner")
+    root = Path("workspaces", section, owner_id).absolute()
+    if root.resolve() != root:
+        raise HTTPException(status_code=403, detail="Invalid workspace root")
+    return root
+
+
 @react_router.get('/tools')
 async def list_tools():
     return [
@@ -74,20 +92,20 @@ async def list_tools():
 
 
 @react_router.get('/traces', response_model=list[ReactRunTrace])
-async def list_traces(session: Annotated[AsyncSession, Depends(get_react_session)], limit: int = Query(20, ge=1, le=100)):
-    return await SqlAlchemyReactTraceRepository(session).list_recent(limit)
+async def list_traces(owner_id: Owner, session: Annotated[AsyncSession, Depends(get_react_session)], limit: int = Query(20, ge=1, le=100)):
+    return await SqlAlchemyReactTraceRepository(session, owner_id).list_recent(limit)
 
 
 @react_router.get('/traces/{trace_id}', response_model=ReactRunTrace)
-async def get_trace(trace_id: str, session: Annotated[AsyncSession, Depends(get_react_session)]):
-    trace = await SqlAlchemyReactTraceRepository(session).get(trace_id)
+async def get_trace(trace_id: str, owner_id: Owner, session: Annotated[AsyncSession, Depends(get_react_session)]):
+    trace = await SqlAlchemyReactTraceRepository(session, owner_id).get(trace_id)
     if trace is None: raise HTTPException(status_code=404, detail='Trace not found')
     return trace
 
 
 @react_router.post('/traces/{trace_id}/cancel', response_model=ReactRunTrace)
-async def cancel_trace(trace_id: str, session: Annotated[AsyncSession, Depends(get_react_session)]):
-    repository = SqlAlchemyReactTraceRepository(session)
+async def cancel_trace(trace_id: str, owner_id: Owner, session: Annotated[AsyncSession, Depends(get_react_session)]):
+    repository = SqlAlchemyReactTraceRepository(session, owner_id)
     trace = await repository.get(trace_id)
     if trace is None:
         raise HTTPException(status_code=404, detail='Trace not found')
@@ -107,10 +125,10 @@ class CleanupRequest(BaseModel):
 
 
 @react_router.post('/workspaces/cleanup')
-async def cleanup_workspaces(session: Annotated[AsyncSession, Depends(get_react_session)], request: CleanupRequest | None = None):
-    active = await SqlAlchemyReactTraceRepository(session).running_ids()
+async def cleanup_workspaces(owner_id: Owner, session: Annotated[AsyncSession, Depends(get_react_session)], request: CleanupRequest | None = None):
+    active = await SqlAlchemyReactTraceRepository(session, owner_id).running_ids()
     active.update(_active_tasks)
-    return cleanup_managed_workspaces(Path('workspaces/reproduction'), active_trace_ids=active, trace_id=request.trace_id if request else None)
+    return cleanup_managed_workspaces(account_root('reproduction', owner_id), active_trace_ids=active, trace_id=request.trace_id if request else None)
 
 
 class ReproduceRequest(BaseModel):
@@ -137,6 +155,17 @@ class ReproduceRequest(BaseModel):
             raise ValueError('Independent replay requires managed offline Docker')
         if self.acceptance_command is not None or self.expected_artifacts is not None:
             raise ValueError('The experiment protocol owns the acceptance command and output contract')
+
+
+def authorize_execution(request: ReproduceRequest, owner_id: str) -> None:
+    if request.sandbox_mode == "local":
+        raise HTTPException(status_code=403, detail="Account executions require Docker")
+    if request.workspace_path:
+        root = account_root("inputs", owner_id)
+        path = (root / request.workspace_path).resolve()
+        if path == root or not path.is_relative_to(root):
+            raise HTTPException(status_code=403, detail="Choose a folder inside your own inputs directory")
+        request.workspace_path = str(path)
 
 
 async def validate_workspace(request: ReproduceRequest) -> None:
@@ -183,6 +212,7 @@ async def _execute(
     planner: ReactPlanner,
     session: AsyncSession,
     trace_id: str,
+    owner_id: str,
     final_verifier: Callable[[Path], Awaitable[bool]] | None = None,
     verification_contract: VerificationContract = 'default',
 ) -> ReactRunTrace:
@@ -190,11 +220,11 @@ async def _execute(
     objective = request.objective or f'Reproduce {request.paper_title}'
     acceptance_command = request.acceptance_command
     artifact_provenance = 'in_place'
-    workspace = await prepare_reproduction_workspace(trace_id=trace_id, repo_url=request.repo_url, workspace_path=request.workspace_path, base_dir=Path('workspaces/reproduction'), paper_title=request.paper_title, objective=objective, pdf_url=request.pdf_url)
+    workspace = await prepare_reproduction_workspace(trace_id=trace_id, repo_url=request.repo_url, workspace_path=request.workspace_path, base_dir=account_root('reproduction', owner_id), paper_title=request.paper_title, objective=objective, pdf_url=request.pdf_url)
     if request.workspace_path and request.expected_artifacts:
         expected_rels = normalize_expected_artifacts(workspace, request.expected_artifacts)
         if any((workspace / rel).exists() for rel in expected_rels):
-            default_base = Path('workspaces/reproduction').expanduser().resolve()
+            default_base = account_root('reproduction', owner_id)
             candidate_dest = (default_base / trace_id).resolve()
             isolated_base = (
                 Path(tempfile.gettempdir()) / f'react_isolated_{os.getpid()}'
@@ -208,7 +238,7 @@ async def _execute(
                 base_dir=isolated_base,
             )
             artifact_provenance = 'isolated_working_copy'
-    memory = MemoryService(SqlAlchemyMemoryRepository(session))
+    memory = MemoryService(SqlAlchemyMemoryRepository(session, owner_id=owner_id))
     use_docker = request.sandbox_mode != 'local'
     runner = DockerSandboxRunner(workspace, image=app_settings.validation_sandbox_image or 'python:3.11', network_mode=request.network_mode, cpu_limit=request.cpu_limit, memory_limit_mb=request.memory_limit_mb, command_timeout_seconds=request.command_timeout_seconds) if use_docker else LocalSubprocessSandboxRunner(workspace, command_timeout_seconds=request.command_timeout_seconds)
     environment_tools = []
@@ -235,7 +265,7 @@ async def _execute(
         planner,
         registry,
         memory,
-        SqlAlchemyReactTraceRepository(session),
+        SqlAlchemyReactTraceRepository(session, owner_id),
         max_steps=request.max_steps,
         acceptance_command=acceptance_command,
         final_verifier=final_verifier,
@@ -250,6 +280,7 @@ async def _run_background(
     request: ReproduceRequest,
     planner: ReactPlanner,
     trace: ReactRunTrace,
+    owner_id: str,
     final_verifier: Callable[[Path], Awaitable[bool]] | None = None,
     verification_contract: VerificationContract = 'default',
 ) -> None:
@@ -260,6 +291,7 @@ async def _run_background(
                 planner,
                 session,
                 trace.trace_id,
+                owner_id,
                 final_verifier=final_verifier,
                 verification_contract=verification_contract,
             )
@@ -268,7 +300,7 @@ async def _run_background(
         except Exception as exc:
             logging.getLogger(__name__).exception('Background ReAct reproduction failed')
             await session.rollback()
-            repository = SqlAlchemyReactTraceRepository(session)
+            repository = SqlAlchemyReactTraceRepository(session, owner_id)
             latest = await repository.get(trace.trace_id) or trace
             await repository.save(latest.model_copy(update={'status': 'FAILED', 'final_summary': str(exc), 'finished_at': datetime.now(timezone.utc)}))
 
@@ -276,31 +308,25 @@ async def _run_background(
 @react_router.post('/reproduce', response_model=ReactRunTrace)
 async def reproduce(
     request: ReproduceRequest,
-    _validated: Annotated[None, Depends(validate_workspace)],
+    owner_id: Owner,
     planner: Annotated[ReactPlanner, Depends(get_react_planner)],
     session: Annotated[AsyncSession, Depends(get_react_session)],
     final_verifier: Annotated[Callable[[Path], Awaitable[bool]] | None, Depends(get_react_final_verifier)] = None,
     verification_contract: Annotated[VerificationContract, Depends(get_react_verifier_contract)] = 'default',
 ):
+    authorize_execution(request, owner_id)
+    await validate_workspace(request)
     trace_id = str(uuid4())
     if request.async_mode:
         objective = request.objective or f'Reproduce {request.paper_title}'
-        trace = ReactRunTrace(trace_id=trace_id, paper_title=request.paper_title, workspace_path=str(Path(request.workspace_path).expanduser().resolve()) if request.workspace_path else str((Path('workspaces/reproduction') / trace_id).resolve()), status='RUNNING', steps_taken=0, max_steps=request.max_steps, working_memory_snapshot=WorkingMemory(objective=objective).to_checkpoint_dict(), created_at=datetime.now(timezone.utc))
-        await SqlAlchemyReactTraceRepository(session).save(trace)
+        trace = ReactRunTrace(trace_id=trace_id, paper_title=request.paper_title, workspace_path=str(Path(request.workspace_path).expanduser().resolve()) if request.workspace_path else str(account_root('reproduction', owner_id) / trace_id), status='RUNNING', steps_taken=0, max_steps=request.max_steps, working_memory_snapshot=WorkingMemory(objective=objective).to_checkpoint_dict(), created_at=datetime.now(timezone.utc))
+        await SqlAlchemyReactTraceRepository(session, owner_id).save(trace)
         async def run_registered():
             try:
-                if final_verifier is None and verification_contract == 'default':
-                    await _run_background(request, planner, trace)
-                elif verification_contract == 'default':
-                    await _run_background(request, planner, trace, final_verifier=final_verifier)
-                else:
-                    await _run_background(
-                        request,
-                        planner,
-                        trace,
-                        final_verifier=final_verifier,
-                        verification_contract=verification_contract,
-                    )
+                await _run_background(
+                    request, planner, trace, owner_id,
+                    final_verifier=final_verifier, verification_contract=verification_contract,
+                )
             finally:
                 _active_tasks.pop(trace_id, None)
 
@@ -316,6 +342,7 @@ async def reproduce(
             planner,
             session,
             trace_id,
+            owner_id,
             final_verifier=final_verifier,
             verification_contract=verification_contract,
         )

@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import NAMESPACE_URL, uuid5
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
@@ -14,9 +14,10 @@ memory_router = APIRouter(prefix='/memory', tags=['memory'])
 
 
 def get_memory_service(
+    user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_database_session, scope="function")],
 ) -> MemoryService:
-    return MemoryService(SqlAlchemyMemoryRepository(session))
+    return MemoryService(SqlAlchemyMemoryRepository(session, owner_id=user.id))
 
 
 class ProfileUpdate(ResearchProfile):
@@ -40,7 +41,7 @@ class EpisodeRequest(BaseModel):
     error_category: str
     root_cause: str
     fix_strategy: str
-    verified: bool = True
+    verified: Literal[False] = False
     tags: list[str] = Field(default_factory=list)
     embedding: list[float] | None = None
 

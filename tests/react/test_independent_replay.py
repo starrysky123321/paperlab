@@ -97,7 +97,7 @@ def test_react_replay(task, monkeypatch, mode):
     else:
         script.write_text("print('submission')")
     repository = InMemoryReactTraceRepository()
-    monkeypatch.setattr(router, "SqlAlchemyReactTraceRepository", lambda _: repository)
+    monkeypatch.setattr(router, "SqlAlchemyReactTraceRepository", lambda _, owner_id: repository)
     monkeypatch.setattr(
         router,
         "build_llm_react_planner",
@@ -166,7 +166,7 @@ def test_react_replay(task, monkeypatch, mode):
         workspace_path=str(task),
         max_steps=3,
     )
-    trace = asyncio.run(router._execute(request, Planner(), None, "sample"))
+    trace = asyncio.run(router._execute(request, Planner(), None, "sample", "fixture"))
     report = trace.working_memory_snapshot["experiment"]
     assert trace.status == ("COMPLETED" if mode == "correct" else "FAILED")
     assert trace.working_memory_snapshot["verification"]["objective_verified"] == (

@@ -110,7 +110,7 @@ def test_router_and_reverification(
     work = tmp_path / "task"
     work.mkdir()
     repo = InMemoryReactTraceRepository()
-    monkeypatch.setattr(router, "SqlAlchemyReactTraceRepository", lambda _: repo)
+    monkeypatch.setattr(router, "SqlAlchemyReactTraceRepository", lambda _, owner_id: repo)
     actions = [
         ("prepare_environment", dict(packages=["tiny==1"])),
         ("run_acceptance", {}),
@@ -143,7 +143,7 @@ def test_router_and_reverification(
         acceptance_command="python test.py",
         max_steps=6,
     )
-    trace = asyncio.run(router._execute(request, Planner(), None, "example"))
+    trace = asyncio.run(router._execute(request, Planner(), None, "example", "fixture"))
     assert ("prepare_environment" in observed[0]) == enabled
     if enabled:
         assert trace.steps_taken == 6 and trace.status == "COMPLETED"

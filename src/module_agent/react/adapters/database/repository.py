@@ -20,18 +20,35 @@ class InMemoryReactTraceRepository:
 
 
 class SqlAlchemyReactTraceRepository:
-    def __init__(self, session: AsyncSession): self.session = session
+    def __init__(self, session: AsyncSession, owner_id: str):
+        if not owner_id:
+            raise ValueError("Trace owner required")
+        self.session = session
+        self.owner_id = owner_id
+
+    def _query(self):
+        return select(AgentReactTraceModel).where(AgentReactTraceModel.owner_id == self.owner_id)
+
     async def save(self, trace: ReactRunTrace) -> ReactRunTrace:
-        await self.session.merge(AgentReactTraceModel(**trace.model_dump()))
+        row = await self.session.scalar(self._query().where(AgentReactTraceModel.trace_id == trace.trace_id))
+        if row is None:
+            # A collision with another account must fail the primary key constraint, never update it.
+            self.session.add(AgentReactTraceModel(owner_id=self.owner_id, **trace.model_dump()))
+        else:
+            for key, value in trace.model_dump().items():
+                setattr(row, key, value)
         await self.session.commit()
         return trace
+
     async def get(self, trace_id: str) -> ReactRunTrace | None:
-        row = await self.session.get(AgentReactTraceModel, trace_id)
+        row = await self.session.scalar(self._query().where(AgentReactTraceModel.trace_id == trace_id))
         return ReactRunTrace.model_validate(row, from_attributes=True) if row else None
+
     async def running_ids(self) -> set[str]:
-        rows = await self.session.execute(select(AgentReactTraceModel.trace_id).where(AgentReactTraceModel.status == 'RUNNING'))
-        return set(rows.scalars())
+        query = self._query().with_only_columns(AgentReactTraceModel.trace_id)
+        return set(await self.session.scalars(query.where(AgentReactTraceModel.status == "RUNNING")))
 
     async def list_recent(self, limit: int = 20) -> list[ReactRunTrace]:
-        rows = (await self.session.execute(select(AgentReactTraceModel).order_by(AgentReactTraceModel.created_at.desc()).limit(limit))).scalars()
+        query = self._query().order_by(AgentReactTraceModel.created_at.desc()).limit(limit)
+        rows = await self.session.scalars(query)
         return [ReactRunTrace.model_validate(row, from_attributes=True) for row in rows]

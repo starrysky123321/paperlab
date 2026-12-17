@@ -103,7 +103,7 @@
             <p class="field-hint">请确认仓库属于目标论文。未提供仓库或本地目录时，将从空白工作区开始，仅填写 PDF 链接不会自动获取源码。</p>
             <label for="agent-objective">复现目标（选填）</label><textarea id="agent-objective" rows="3"></textarea>
             <fieldset class="react-config"><legend>沙箱与运行配置</legend><div class="form-grid sandbox-config-grid">
-              <div><label for="agent-sandbox">沙箱模式</label><select id="agent-sandbox"><option value="auto">auto</option><option value="docker">docker</option><option value="local">local</option></select></div>
+              <div><label for="agent-sandbox">沙箱模式</label><select id="agent-sandbox"><option value="auto">auto</option><option value="docker">docker</option></select></div>
               <div><label for="agent-network">网络策略</label><select id="agent-network"><option value="none">none 断网隔离</option><option value="bridge">bridge 允许联网装依赖</option></select></div>
               <div><label for="agent-cpu">CPU 核数</label><input id="agent-cpu" type="number" min="0.25" max="8" step="0.25" value="1" required></div>
               <div><label for="agent-memory-limit">内存上限 MiB</label><input id="agent-memory-limit" type="number" min="256" max="16384" value="1024" required></div>
@@ -115,7 +115,7 @@
               <input id="agent-test-file" maxlength="100" placeholder="test_path6.py" autocomplete="off">
               <p class="field-hint">留空时自动发现仓库测试。指定后只用该文件验收，请确保它已在工作区的 tests/ 目录中。通过仅代表指定检查成功。</p>
             </details>
-            <details class="agent-advanced"><summary>可选：指定本地目录</summary><label for="agent-workspace">本地工作区路径</label><input id="agent-workspace" placeholder="服务端已有目录的绝对路径"></details>
+            <details class="agent-advanced"><summary>可选：指定本地目录</summary><label for="agent-workspace">本地工作区路径</label><input id="agent-workspace" placeholder="账号输入目录下的子目录，例如 graph-demo"><p class="field-hint" id="agent-input-root"></p></details>
             <div class="agent-actions"><button type="submit" class="button primary small">开始自主复现</button><button id="agent-stop" type="button" class="button small react-stop" hidden>停止复现</button></div></form>
           <p id="agent-react-status" class="agent-status" role="status"></p><p class="agent-label">已注册工具</p><div id="agent-tools" class="agent-chips">正在加载工具…</div><h3>最近轨迹</h3><div id="agent-traces" class="agent-list"></div>
         </section>

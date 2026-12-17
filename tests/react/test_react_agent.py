@@ -114,8 +114,10 @@ async def test_reproduce_route(tmp_path, monkeypatch):
         return None
 
     app.dependency_overrides[router.get_react_planner] = planner_override
+    app.dependency_overrides[router.get_owner_id] = lambda: "fixture"
+    monkeypatch.setattr(router, "authorize_execution", lambda request, owner_id: None)
     app.dependency_overrides[router.get_react_session] = session_override
-    monkeypatch.setattr(router, 'SqlAlchemyReactTraceRepository', lambda session: InMemoryReactTraceRepository())
+    monkeypatch.setattr(router, 'SqlAlchemyReactTraceRepository', lambda session, owner_id: InMemoryReactTraceRepository())
     async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test') as client:
         assert 'post' in (await client.get('/openapi.json')).json()['paths']['/api/v1/react/reproduce']
         response = await client.post('/api/v1/react/reproduce', json={'paper_title': 'P', 'workspace_path': str(tmp_path / 'missing')})
@@ -172,9 +174,11 @@ async def test_repo_route_persists_each_step(tmp_path, monkeypatch):
     app = FastAPI()
     app.include_router(router.react_router, prefix='/api/v1')
     app.dependency_overrides[router.get_react_planner] = planner
+    app.dependency_overrides[router.get_owner_id] = lambda: "fixture"
+    monkeypatch.setattr(router, "authorize_execution", lambda request, owner_id: None)
     app.dependency_overrides[router.get_react_session] = session
     monkeypatch.setattr(router, 'prepare_reproduction_workspace', prepare)
-    monkeypatch.setattr(router, 'SqlAlchemyReactTraceRepository', lambda session: repository)
+    monkeypatch.setattr(router, 'SqlAlchemyReactTraceRepository', lambda session, owner_id: repository)
     async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test') as client:
         response = await client.post('/api/v1/react/reproduce', json={'paper_title': 'P', 'repo_url': 'https://github.com/org/repo', 'sandbox_mode': 'local'})
     assert response.status_code == 200
@@ -194,7 +198,7 @@ async def test_async_route_creates_running_trace(tmp_path, monkeypatch):
     entered = asyncio.Event()
     release = asyncio.Event()
 
-    async def background(request, planner, trace):
+    async def background(request, planner, trace, owner_id, **kwargs):
         entered.set()
         await asyncio.wait_for(release.wait(), timeout=5)
 
@@ -207,8 +211,10 @@ async def test_async_route_creates_running_trace(tmp_path, monkeypatch):
     app = FastAPI()
     app.include_router(router.react_router, prefix='/api/v1')
     app.dependency_overrides[router.get_react_planner] = planner
+    app.dependency_overrides[router.get_owner_id] = lambda: "fixture"
+    monkeypatch.setattr(router, "authorize_execution", lambda request, owner_id: None)
     app.dependency_overrides[router.get_react_session] = session
-    monkeypatch.setattr(router, 'SqlAlchemyReactTraceRepository', lambda session: repository)
+    monkeypatch.setattr(router, 'SqlAlchemyReactTraceRepository', lambda session, owner_id: repository)
     monkeypatch.setattr(router, '_run_background', background)
     async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test') as client:
         response = await client.post('/api/v1/react/reproduce', json={'paper_title': 'P', 'workspace_path': str(tmp_path), 'async_mode': True})
@@ -227,7 +233,7 @@ async def test_scratch_reproduction_route(tmp_path, monkeypatch):
     from module_agent.react.api import router
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(router, 'SqlAlchemyReactTraceRepository', lambda session: InMemoryReactTraceRepository())
+    monkeypatch.setattr(router, 'SqlAlchemyReactTraceRepository', lambda session, owner_id: InMemoryReactTraceRepository())
     async def planner():
         return Planner([call('write_file', path='prototype/main.py', content='print(42)\n'),
                         ReactDecision(thought='Done', action='abort')])
@@ -236,12 +242,14 @@ async def test_scratch_reproduction_route(tmp_path, monkeypatch):
     app = FastAPI()
     app.include_router(router.react_router, prefix='/api/v1')
     app.dependency_overrides[router.get_react_planner] = planner
+    app.dependency_overrides[router.get_owner_id] = lambda: "fixture"
+    monkeypatch.setattr(router, "authorize_execution", lambda request, owner_id: None)
     app.dependency_overrides[router.get_react_session] = session
     async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test') as client:
         assert 'write_file' in [tool['name'] for tool in (await client.get('/api/v1/react/tools')).json()]
         response = await client.post('/api/v1/react/reproduce', json={'paper_title': 'Scratch paper'})
     assert response.status_code == 200
-    workspace = tmp_path / 'workspaces/reproduction' / response.json()['trace_id']
+    workspace = tmp_path / 'workspaces/reproduction/fixture' / response.json()['trace_id']
     context = (workspace / 'PAPER_CONTEXT.md').read_text()
     assert 'Scratch paper' in context and 'write_file' in context and 'run_in_sandbox' in context
     assert (workspace / 'prototype/main.py').read_text() == 'print(42)\n'
@@ -258,7 +266,7 @@ async def test_cancel_running_trace(tmp_path, monkeypatch):
     entered = asyncio.Event()
     cancelled = asyncio.Event()
 
-    async def background(request, planner, trace):
+    async def background(request, planner, trace, owner_id, **kwargs):
         entered.set()
         try:
             await asyncio.wait_for(asyncio.Event().wait(), timeout=5)
@@ -272,9 +280,11 @@ async def test_cancel_running_trace(tmp_path, monkeypatch):
     async def planner(): return Planner([])
     app = FastAPI()
     app.include_router(router.react_router, prefix='/api/v1')
+    app.dependency_overrides[router.get_owner_id] = lambda: "fixture"
+    monkeypatch.setattr(router, "authorize_execution", lambda request, owner_id: None)
     app.dependency_overrides[router.get_react_session] = session
     app.dependency_overrides[router.get_react_planner] = planner
-    monkeypatch.setattr(router, 'SqlAlchemyReactTraceRepository', lambda session: repository)
+    monkeypatch.setattr(router, 'SqlAlchemyReactTraceRepository', lambda session, owner_id: repository)
     monkeypatch.setattr(router, '_run_background', background)
     async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test') as client:
         response = await client.post('/api/v1/react/reproduce', json={'paper_title': 'P', 'workspace_path': str(tmp_path), 'async_mode': True})
@@ -297,7 +307,7 @@ async def test_cleanup_route_skips_running_and_outside(tmp_path, monkeypatch):
     from module_agent.react.domain.trace import ReactRunTrace
 
     monkeypatch.chdir(tmp_path)
-    root = tmp_path / 'workspaces/reproduction'
+    root = tmp_path / 'workspaces/reproduction/fixture'
     for name in ('finished', 'active'):
         (root / name).mkdir(parents=True)
         (root / name / 'file').write_bytes(b'1234')
@@ -310,8 +320,10 @@ async def test_cleanup_route_skips_running_and_outside(tmp_path, monkeypatch):
     async def session(): return None
     app = FastAPI()
     app.include_router(router.react_router, prefix='/api/v1')
+    app.dependency_overrides[router.get_owner_id] = lambda: "fixture"
+    monkeypatch.setattr(router, "authorize_execution", lambda request, owner_id: None)
     app.dependency_overrides[router.get_react_session] = session
-    monkeypatch.setattr(router, 'SqlAlchemyReactTraceRepository', lambda session: repository)
+    monkeypatch.setattr(router, 'SqlAlchemyReactTraceRepository', lambda session, owner_id: repository)
     async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test') as client:
         response = await client.post('/api/v1/react/workspaces/cleanup')
         assert response.json() == {'removed_count': 1, 'freed_bytes': 4}

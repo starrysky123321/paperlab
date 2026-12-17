@@ -732,11 +732,13 @@ async def test_api_reproduce_with_acceptance_command_and_validation(tmp_path: Pa
     class FakeMemoryRepo(InMemoryMemoryRepository):
         pass
 
-    monkeypatch.setattr(router, 'SqlAlchemyReactTraceRepository', lambda s: repository)
-    monkeypatch.setattr(router, 'SqlAlchemyMemoryRepository', lambda s: FakeMemoryRepo())
+    monkeypatch.setattr(router, 'SqlAlchemyReactTraceRepository', lambda s, owner_id: repository)
+    monkeypatch.setattr(router, 'SqlAlchemyMemoryRepository', lambda s, owner_id: FakeMemoryRepo())
 
     app = FastAPI()
     app.include_router(router.react_router, prefix='/api/v1')
+    app.dependency_overrides[router.get_owner_id] = lambda: "fixture"
+    monkeypatch.setattr(router, "authorize_execution", lambda request, owner_id: None)
     app.dependency_overrides[router.get_react_session] = session_override
     app.dependency_overrides[router.get_react_planner] = planner_override
 
@@ -809,13 +811,13 @@ async def test_missing_docker_never_runs_agent_command_on_host(tmp_path, monkeyp
     from module_agent.react.api import router
 
     monkeypatch.setenv('PATH', str(tmp_path))
-    monkeypatch.setattr(router, 'SqlAlchemyReactTraceRepository', lambda _: InMemoryReactTraceRepository())
+    monkeypatch.setattr(router, 'SqlAlchemyReactTraceRepository', lambda _, owner_id: InMemoryReactTraceRepository())
     planner = ScriptedPlanner([
         tool_call('run_in_sandbox', command='echo unexpected > host-marker'),
         abort_call(),
     ])
     request = router.ReproduceRequest(paper_title='Test', workspace_path=str(tmp_path), sandbox_mode=mode)
-    trace = await router._execute(request, planner, None, 'missing-docker')
+    trace = await router._execute(request, planner, None, 'missing-docker', "fixture")
     assert not (tmp_path / 'host-marker').exists()
     assert trace.status == 'ABORTED_ENV_FAULT'
 
@@ -1096,11 +1098,13 @@ async def test_api_deterministic_artifact_final_verifier_and_degradation(
     async def verifier_override():
         return None if scenario == 'no_verifier_configured' else deterministic_verifier
 
-    monkeypatch.setattr(router, 'SqlAlchemyReactTraceRepository', lambda s: repository)
-    monkeypatch.setattr(router, 'SqlAlchemyMemoryRepository', lambda s: FakeMemoryRepo())
+    monkeypatch.setattr(router, 'SqlAlchemyReactTraceRepository', lambda s, owner_id: repository)
+    monkeypatch.setattr(router, 'SqlAlchemyMemoryRepository', lambda s, owner_id: FakeMemoryRepo())
 
     app = FastAPI()
     app.include_router(router.react_router, prefix='/api/v1')
+    app.dependency_overrides[router.get_owner_id] = lambda: "fixture"
+    monkeypatch.setattr(router, "authorize_execution", lambda request, owner_id: None)
     app.dependency_overrides[router.get_react_session] = session_override
     app.dependency_overrides[router.get_react_planner] = planner_override
     app.dependency_overrides[router.get_react_final_verifier] = verifier_override
@@ -1403,11 +1407,13 @@ async def test_api_expected_artifacts_validation_and_forwarding(tmp_path: Path, 
     async def verifier_override():
         return _check_api_model
 
-    monkeypatch.setattr(router, 'SqlAlchemyReactTraceRepository', lambda s: repository)
-    monkeypatch.setattr(router, 'SqlAlchemyMemoryRepository', lambda s: FakeMemoryRepo())
+    monkeypatch.setattr(router, 'SqlAlchemyReactTraceRepository', lambda s, owner_id: repository)
+    monkeypatch.setattr(router, 'SqlAlchemyMemoryRepository', lambda s, owner_id: FakeMemoryRepo())
 
     app = FastAPI()
     app.include_router(router.react_router, prefix='/api/v1')
+    app.dependency_overrides[router.get_owner_id] = lambda: "fixture"
+    monkeypatch.setattr(router, "authorize_execution", lambda request, owner_id: None)
     app.dependency_overrides[router.get_react_session] = session_override
     app.dependency_overrides[router.get_react_planner] = planner_override
     app.dependency_overrides[router.get_react_final_verifier] = verifier_override

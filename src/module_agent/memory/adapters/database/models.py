@@ -24,6 +24,7 @@ class PaperFeedbackModel(Base):
 
 class EpisodicMemoryModel(Base):
     __tablename__ = 'agent_episodic_memories'
+    owner_id: Mapped[str | None] = mapped_column(String(64), index=True)
     id: Mapped[int] = mapped_column(id_type, primary_key=True, autoincrement=True)
     paper_title: Mapped[str] = mapped_column(Text)
     repo_url: Mapped[str | None] = mapped_column(Text)

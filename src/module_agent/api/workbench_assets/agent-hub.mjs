@@ -513,6 +513,7 @@ if (!api.token) {
     if (!response.ok) throw new Error("无法读取 API 配置");
     api.prefix = (await response.json()).api_prefix.replace(/\/$/, "");
     currentUser = await api.request("/v1/auth/me");
+    $("agent-input-root").textContent = `服务端输入目录为 workspaces/inputs/${currentUser.id}/，只允许使用该目录的子目录。指定后优先使用本地文件。`;
     $("account-status").textContent = currentUser.display_name || currentUser.username;
     openAgentTab(activeTab, false);
     if (!currentUser.onboarding_completed) {

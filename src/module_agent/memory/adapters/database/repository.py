@@ -6,12 +6,9 @@ from module_agent.memory.adapters.database.models import PaperFeedbackModel, Epi
 
 
 class SqlAlchemyMemoryRepository:
-    def __init__(self, session: AsyncSession):
+    def __init__(self, session: AsyncSession, *, owner_id: str | None = None):
+        self.owner_id = owner_id
         self.session = session
-
-    async def _get(self, model, domain, key):
-        row = await self.session.get(model, key)
-        return domain.model_validate(row, from_attributes=True) if row else None
 
     async def _save(self, model, domain, obj, key):
         row = await self.session.get(model, key) if key is not None else None
@@ -85,13 +82,43 @@ class SqlAlchemyMemoryRepository:
     async def delete_feedback(self, feedback_id):
         await self._delete(PaperFeedbackModel, feedback_id)
 
-    async def add_episode(self, episode): return await self._save(EpisodicMemoryModel, EpisodicMemoryEntry, episode, None)
-    async def get_episode(self, episode_id): return await self._get(EpisodicMemoryModel, EpisodicMemoryEntry, episode_id)
-    async def save_episode(self, episode): return await self._save(EpisodicMemoryModel, EpisodicMemoryEntry, episode, episode.id)
+    def _episodes(self):
+        if not self.owner_id:
+            raise ValueError("Episode owner required")
+        return select(EpisodicMemoryModel).where(EpisodicMemoryModel.owner_id == self.owner_id)
+
+    async def add_episode(self, episode):
+        if not self.owner_id:
+            raise ValueError("Episode owner required")
+        row = EpisodicMemoryModel(owner_id=self.owner_id, **episode.model_dump(exclude={"id"}))
+        self.session.add(row)
+        await self.session.flush()
+        return EpisodicMemoryEntry.model_validate(row, from_attributes=True)
+
+    async def get_episode(self, episode_id):
+        row = await self.session.scalar(self._episodes().where(EpisodicMemoryModel.id == episode_id))
+        return EpisodicMemoryEntry.model_validate(row, from_attributes=True) if row else None
+
+    async def save_episode(self, episode):
+        if episode.id is None:
+            return await self.add_episode(episode)
+        row = await self.session.scalar(self._episodes().where(EpisodicMemoryModel.id == episode.id))
+        if row is None:
+            raise LookupError("Episode not found")
+        for key, value in episode.model_dump(exclude={"id"}).items():
+            setattr(row, key, value)
+        await self.session.flush()
+        return EpisodicMemoryEntry.model_validate(row, from_attributes=True)
+
     async def list_episodes(self):
-        rows = (await self.session.scalars(select(EpisodicMemoryModel).order_by(EpisodicMemoryModel.id))).all()
+        rows = await self.session.scalars(self._episodes().order_by(EpisodicMemoryModel.id))
         return [EpisodicMemoryEntry.model_validate(row, from_attributes=True) for row in rows]
-    async def delete_episode(self, episode_id): await self._delete(EpisodicMemoryModel, episode_id)
+
+    async def delete_episode(self, episode_id):
+        row = await self.session.scalar(self._episodes().where(EpisodicMemoryModel.id == episode_id))
+        if row is not None:
+            await self.session.delete(row)
+            await self.session.flush()
 
 
 class InMemoryMemoryRepository:

@@ -30,7 +30,7 @@ def register_api_auth_middleware(
         user_post = request.method == "POST" and path.rstrip("/") in {
             f"{root}/search", f"{root}/literature/search", f"{root}/code/discover",
         }
-        user_route = user_post or path in {f"{prefix}/auth/me", f"{prefix}/auth/onboarding"} or path.startswith(
+        user_route = user_post or path in {f"{prefix}/auth/me", f"{prefix}/auth/onboarding", f"{prefix}/memory/episodes", f"{prefix}/memory/episodes/recall"} or path.startswith(
             (f"{prefix}/digest/", f"{prefix}/memory/profiles/", f"{prefix}/react/")
         )
         if scheme.lower() == "bearer" and user_route:

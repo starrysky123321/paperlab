@@ -8,6 +8,7 @@ from module_agent.shared.database.base import Base
 
 class AgentReactTraceModel(Base):
     __tablename__ = 'agent_react_traces'
+    owner_id: Mapped[str | None] = mapped_column(String(64), index=True)
     trace_id: Mapped[str] = mapped_column(String(36), primary_key=True)
     paper_title: Mapped[str] = mapped_column(Text)
     workspace_path: Mapped[str] = mapped_column(Text)
