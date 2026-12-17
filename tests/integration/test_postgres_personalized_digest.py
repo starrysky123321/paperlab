@@ -44,7 +44,7 @@ def test_authenticated_profile_daily_generation_and_memory():
                 authors=["A Researcher"], categories=[], published_at=datetime.now(UTC),
             )]
 
-    def service(session: Annotated[AsyncSession, Depends(get_database_session)]):
+    def service(session: Annotated[AsyncSession, Depends(get_database_session, scope="function")]):
         return ResearchDigestService(MemoryService(SqlAlchemyMemoryRepository(session)), Feed(), SqlAlchemyDigestRepository(session))
 
     async def run():
@@ -76,6 +76,22 @@ def test_authenticated_profile_daily_generation_and_memory():
                 assert (await client.get(profile_path, headers=headers)).json()["occupation"] == "Researcher"
                 assert (await client.get(f"/api/v1/memory/profiles/{other}", headers=headers)).status_code == 404
                 assert (await client.post("/api/v1/digest/generate", headers=headers, json={"user_id": other})).status_code == 404
+                quotas_at_response_start = []
+
+                async def observe_profile_commit(scope, receive, send):
+                    async def observe(message):
+                        if message["type"] == "http.response.start":
+                            async with async_session_factory() as session:
+                                profile = await SqlAlchemyMemoryRepository(session).get_profile(me)
+                                quotas_at_response_start.append(profile.digest_per_topic_k)
+                        await send(message)
+
+                    await app(scope, receive, observe)
+
+                async with AsyncClient(transport=ASGITransport(app=observe_profile_commit), base_url="http://test") as writer:
+                    response = await writer.put(profile_path, headers=headers, json={"digest_per_topic_k": 2})
+                assert response.status_code == 200
+                assert quotas_at_response_start == [2]
                 date = datetime.now(UTC).date()
                 search = SearchRequest(
                     topic="RAG", description="RAG evaluation", start_date=date, end_date=date,

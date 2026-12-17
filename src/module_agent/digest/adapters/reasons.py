@@ -1,11 +1,11 @@
 import asyncio
 import json
 
-from loguru import logger
 from openai import AsyncOpenAI
 from pydantic import BaseModel
 
 from module_agent.digest.domain.models import PaperExplanation
+from module_agent.shared.logging import logger
 
 
 class RecommendationReasons(BaseModel):

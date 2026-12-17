@@ -21,7 +21,7 @@ def get_digest_feed() -> SharedDigestFeed:
 
 
 def get_digest_service(
-    session: Annotated[AsyncSession, Depends(get_database_session)],
+    session: Annotated[AsyncSession, Depends(get_database_session, scope="function")],
     feed: Annotated[SharedDigestFeed, Depends(get_digest_feed)],
 ) -> ResearchDigestService:
     return build_digest_service(session, feed)

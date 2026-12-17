@@ -2,9 +2,8 @@ import asyncio
 from collections import OrderedDict
 from time import monotonic
 
-from loguru import logger
-
 from module_agent.digest.domain.models import DigestPaperCandidate, PaperFeedFetcher
+from module_agent.shared.logging import logger
 
 
 class DigestSourcesUnavailable(RuntimeError):

@@ -4,7 +4,6 @@ import asyncio
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
-from loguru import logger
 from sqlalchemy import select
 
 from module_agent.auth.adapters.database.models import AgentUserModel
@@ -14,6 +13,7 @@ from module_agent.digest.factory import build_digest_feed, build_digest_service
 from module_agent.literature.adapters.sources.http_client import literature_http_client_manager
 from module_agent.shared.database.session import async_session_factory, database_engine
 from module_agent.shared.llm.qwen_client import qwen_client_manager
+from module_agent.shared.logging import logger
 
 
 async def generate_due(feed: SharedDigestFeed, top_k: int, max_fetch: int, hour: int) -> None:

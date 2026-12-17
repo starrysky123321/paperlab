@@ -13,7 +13,9 @@ from module_agent.memory.domain.long_term import UserResearchProfile, PaperFeedb
 memory_router = APIRouter(prefix='/memory', tags=['memory'])
 
 
-def get_memory_service(session: Annotated[AsyncSession, Depends(get_database_session)]) -> MemoryService:
+def get_memory_service(
+    session: Annotated[AsyncSession, Depends(get_database_session, scope="function")],
+) -> MemoryService:
     return MemoryService(SqlAlchemyMemoryRepository(session))
 
 

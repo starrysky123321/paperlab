@@ -11,7 +11,7 @@ from module_agent.shared.database.session import get_database_session
 
 
 def get_user_repository(
-    session: Annotated[AsyncSession, Depends(get_database_session)],
+    session: Annotated[AsyncSession, Depends(get_database_session, scope="function")],
 ) -> SqlAlchemyUserRepository:
     return SqlAlchemyUserRepository(session)
 

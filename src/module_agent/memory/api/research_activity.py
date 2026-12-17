@@ -3,7 +3,6 @@ from hashlib import sha256
 from typing import Annotated
 
 from fastapi import BackgroundTasks, Depends, Request
-from loguru import logger
 
 from module_agent.auth.security import InvalidTokenError, decode_access_token
 from module_agent.literature.adapters.database.repositories.paper import SqlAlchemyPaperRepository
@@ -15,6 +14,7 @@ from module_agent.memory.adapters.database.repository import SqlAlchemyMemoryRep
 from module_agent.memory.application.service import MemoryService
 from module_agent.memory.domain.long_term import FeedbackAction
 from module_agent.shared.database.session import async_session_factory
+from module_agent.shared.logging import logger
 
 
 class ResearchActivity:
