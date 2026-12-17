@@ -1,13 +1,13 @@
 <div align="center">
 
-# ReproLab
+# PaperLab
 
 **科研论文推荐与自动化复现 Agent**
 
 面向科研人员的个性化论文日报与端到端代码复现工作台 · 支持仓库归属核验、Docker 沙箱执行与防虚假通过分级验收
 
 <p align="center">
-  <a href="https://github.com/starrysky123321/reprolab/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/starrysky123321/reprolab/ci.yml?branch=master&style=flat-square&label=CI" alt="CI" /></a>
+  <a href="https://github.com/starrysky123321/paperlab/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/starrysky123321/paperlab/ci.yml?branch=master&style=flat-square&label=CI" alt="CI" /></a>
   <img src="https://img.shields.io/badge/Python-3.12%2B%20%7C%20FastAPI-2563EB?style=flat-square" alt="Python" />
   <img src="https://img.shields.io/badge/Agent-ReAct%20%7C%20Qwen%20%7C%20MCP-0F766E?style=flat-square" alt="Agent" />
   <img src="https://img.shields.io/badge/Infra-Docker%20%7C%20PostgreSQL%20%7C%20RabbitMQ-334155?style=flat-square" alt="Infra" />
@@ -18,7 +18,7 @@
 
 <br />
 
-<img src="docs/evidence/workbench-home.png" alt="ReproLab 工作台主页：今日科研日报、论文检索与复现入口（示例账号与演示数据）" width="100%" />
+<img src="docs/evidence/workbench-home.png" alt="PaperLab 工作台主页：今日科研日报、论文检索与复现入口（示例账号与演示数据）" width="100%" />
 
 </div>
 
@@ -77,8 +77,8 @@
 ### 启动基础服务与工作台
 
 ```bash
-git clone https://github.com/starrysky123321/reprolab.git
-cd reprolab
+git clone https://github.com/starrysky123321/paperlab.git
+cd paperlab
 cp -n .env.example .env
 uv sync --frozen
 docker compose up -d --wait postgres redis rabbitmq

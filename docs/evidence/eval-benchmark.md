@@ -1,4 +1,4 @@
-# ReproLab 评测基准
+# PaperLab 评测基准
 
 三个脚本分别评估固定候选评分规则、修复控制流与冻结测试、真实网络上的仓库发现。各节说明样本、指标和结果的适用范围。
 
@@ -23,8 +23,8 @@ uv run python scripts/evaluate_repository_matches.py
 | 方案 | 正确选择数 / 总数 | 准确率 | 负候选误判为官方/作者数 | 说明 |
 |---|---:|---:|---:|---|
 | Top-Star 基线（在固定候选中按 Star 直选） | 4 / 16 | 25.0% | — | 频繁把高 Star 第三方移植版或框架仓误选为官方仓 |
-| ReproLab（扩集初测，修复前） | 14 / 16 | 87.5% | 0 / 15 | 暴露 2 个真实 Bad Case：`reference implementation is hosted at` 与 `Model code and pre-trained checkpoints are open-sourced at` |
-| **ReproLab（修复 `github_links.py` 后）** | **16 / 16** | **100.0%** | **0 / 15** | 补齐实现声明词法覆盖后全部命中，且零误判 |
+| PaperLab（扩集初测，修复前） | 14 / 16 | 87.5% | 0 / 15 | 暴露 2 个真实 Bad Case：`reference implementation is hosted at` 与 `Model code and pre-trained checkpoints are open-sourced at` |
+| **PaperLab（修复 `github_links.py` 后）** | **16 / 16** | **100.0%** | **0 / 15** | 补齐实现声明词法覆盖后全部命中，且零误判 |
 
 这组结果只反映给定候选和证据时的选择与归属判断。在线候选召回使用第三节的独立数据集评估。
 
