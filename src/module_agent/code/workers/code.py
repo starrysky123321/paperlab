@@ -1,5 +1,8 @@
 """Independent worker that executes durable Code Agent jobs."""
 
+import asyncio
+from weakref import WeakValueDictionary
+
 from module_agent.code.application.run import CodeRunService
 from module_agent.code.domain.events import (
     CodeCompletedEvent,
@@ -28,6 +31,9 @@ class CodeWorker:
         self.run_service = run_service
         self.completion_publisher = completion_publisher
         self.inbox = inbox
+        self._execution_locks: WeakValueDictionary[
+            tuple[int, int], asyncio.Lock
+        ] = WeakValueDictionary()
 
     async def run(self) -> None:
         await self.consumer.run(self._handle)
@@ -35,6 +41,17 @@ class CodeWorker:
     async def _handle(self, job: CodeJob) -> None:
         queue_name = f"code.jobs.{job.compute_target.value}.v1"
         run_id = job.request.literature_run_id
+        lock = self._execution_locks.setdefault((run_id, job.attempt), asyncio.Lock())
+        async with lock:
+            await self._handle_serialized(job, queue_name=queue_name, run_id=run_id)
+
+    async def _handle_serialized(
+        self,
+        job: CodeJob,
+        *,
+        queue_name: str,
+        run_id: int,
+    ) -> None:
         with observability_context(
             trace_id=job.trace_id,
             workflow_id=run_id,
@@ -114,4 +131,9 @@ class CodeWorker:
                     )
                 )
                 return
-            QUEUE_JOBS.labels(queue=queue_name, outcome="cancelled" if run.status is CodeRunStatus.CANCELLED else "completed").inc()
+            QUEUE_JOBS.labels(
+                queue=queue_name,
+                outcome="cancelled"
+                if run.status is CodeRunStatus.CANCELLED
+                else "completed",
+            ).inc()

@@ -1,0 +1,142 @@
+[
+  {
+    "id": "wf-01-normal-e2e",
+    "category": "normal",
+    "description": "Full happy path: literature dispatch -> outbox relay -> completion -> paper selection -> code outbox relay -> code worker -> code completion -> validation -> finish.",
+    "expected_terminal_status": "completed",
+    "expected_code_executions": 1,
+    "expected_validation_executions": 1,
+    "expected_selection_writes": 1,
+    "expected_recoverable": true
+  },
+  {
+    "id": "wf-02-duplicate-delivery-code-job",
+    "category": "duplicate_delivery",
+    "description": "Same CodeJob(message_id) delivered twice sequentially via RabbitMQCodeJobConsumer + CodeWorker; duplicate delivery must not re-run code_agent or validation_agent.",
+    "expected_terminal_status": "completed",
+    "expected_code_executions": 1,
+    "expected_validation_executions": 1,
+    "expected_selection_writes": 1,
+    "expected_recoverable": true
+  },
+  {
+    "id": "wf-03-concurrent-duplicate-code-job",
+    "category": "concurrent_duplicate",
+    "description": "Two identical CodeJob(message_id, attempt=1) deliveries enter CodeWorker concurrently via asyncio.gather while code_agent performs async I/O.",
+    "expected_terminal_status": "completed",
+    "expected_code_executions": 1,
+    "expected_validation_executions": 1,
+    "expected_selection_writes": 1,
+    "expected_recoverable": true
+  },
+  {
+    "id": "wf-04-concurrent-duplicate-completion",
+    "category": "concurrent_duplicate",
+    "description": "Two identical CodeCompletedEvent deliveries enter CodeCompletionWorker concurrently via asyncio.gather.",
+    "expected_terminal_status": "completed",
+    "expected_code_executions": 1,
+    "expected_validation_executions": 1,
+    "expected_selection_writes": 1,
+    "expected_recoverable": true
+  },
+  {
+    "id": "wf-05-stale-attempt-late-callback",
+    "category": "stale_attempt",
+    "description": "Workflow waits on code attempt 2; late CodeCompletedEvent for attempt 1 arrives first and must be ignored without corrupting state before attempt 2 completes.",
+    "expected_terminal_status": "completed",
+    "expected_code_executions": 2,
+    "expected_validation_executions": 1,
+    "expected_selection_writes": 1,
+    "expected_recoverable": true
+  },
+  {
+    "id": "wf-06-out-of-order-events",
+    "category": "out_of_order",
+    "description": "Stale LiteratureCompletedEvent arrives while waiting for code, and CodeCompletedEvent arrives before CODE_WAIT snapshot is persisted (at CODE node).",
+    "expected_terminal_status": "completed",
+    "expected_code_executions": 1,
+    "expected_validation_executions": 1,
+    "expected_selection_writes": 1,
+    "expected_recoverable": true
+  },
+  {
+    "id": "wf-07-restart-before-selection",
+    "category": "restart_before_selection",
+    "description": "Process restarts (all workflow service/coordinator instances rebuilt) after LITERATURE_WAIT transitions to PAPER_SELECTION, before user confirms selection.",
+    "expected_terminal_status": "completed",
+    "expected_code_executions": 1,
+    "expected_validation_executions": 1,
+    "expected_selection_writes": 1,
+    "expected_recoverable": true
+  },
+  {
+    "id": "wf-08-restart-after-selection-before-advance",
+    "category": "restart_after_selection",
+    "description": "Paper selection is persisted, then process exits before workflow advances; restarted coordinator retries confirm_paper_selection without duplicating selection write.",
+    "expected_terminal_status": "completed",
+    "expected_code_executions": 1,
+    "expected_validation_executions": 1,
+    "expected_selection_writes": 1,
+    "expected_recoverable": true
+  },
+  {
+    "id": "wf-09-crash-between-commit-and-publish",
+    "category": "crash_commit_publish",
+    "description": "Code outbox row is committed, process crashes before relay publishes; restarted CodeOutboxRelay publishes pending row and workflow completes.",
+    "expected_terminal_status": "completed",
+    "expected_code_executions": 1,
+    "expected_validation_executions": 1,
+    "expected_selection_writes": 1,
+    "expected_recoverable": true
+  },
+  {
+    "id": "wf-10-crash-after-publish-before-mark",
+    "category": "crash_publish_mark",
+    "description": "CodeOutboxRelay publishes to broker then crashes before mark_published; after 30s lease expires, restarted relay re-publishes same message_id; downstream deduplicates.",
+    "expected_terminal_status": "completed",
+    "expected_code_executions": 1,
+    "expected_validation_executions": 1,
+    "expected_selection_writes": 1,
+    "expected_recoverable": true
+  },
+  {
+    "id": "wf-11-crash-after-consume-before-ack",
+    "category": "crash_consume_ack",
+    "description": "CodeCompletionWorker commits FINISH + COMPLETED then crashes inside message.ack(); redelivery to restarted worker is a clean no-op and acks.",
+    "expected_terminal_status": "completed",
+    "expected_code_executions": 1,
+    "expected_validation_executions": 1,
+    "expected_selection_writes": 1,
+    "expected_recoverable": true
+  },
+  {
+    "id": "wf-12-downstream-failure-and-retry",
+    "category": "downstream_retry",
+    "description": "Validation agent fails attempt 1 with transient TimeoutError; ValidationRun persists FAILED and Supervisor retries attempt 2 which succeeds.",
+    "expected_terminal_status": "completed",
+    "expected_code_executions": 1,
+    "expected_validation_executions": 2,
+    "expected_selection_writes": 1,
+    "expected_recoverable": true
+  },
+  {
+    "id": "wf-13-terminal-replay",
+    "category": "terminal_replay",
+    "description": "Workflow is cancelled while waiting for code; restarted service receives replayed code completion, literature completion, and paper selection without overwriting CANCELLED.",
+    "expected_terminal_status": "cancelled",
+    "expected_code_executions": 0,
+    "expected_validation_executions": 0,
+    "expected_selection_writes": 1,
+    "expected_recoverable": false
+  },
+  {
+    "id": "wf-14-expired-lease-literature-outbox",
+    "category": "expired_lease",
+    "description": "LiteratureOutboxRelay 1 claims job (30s lease) and crashes before broker publish; Relay 2 cannot steal before 30s, then reclaims after 31s and completes workflow.",
+    "expected_terminal_status": "completed",
+    "expected_code_executions": 1,
+    "expected_validation_executions": 1,
+    "expected_selection_writes": 1,
+    "expected_recoverable": true
+  }
+]
