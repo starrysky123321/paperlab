@@ -28,7 +28,7 @@ class Runner:
         try:
             exec((self.root / 'sample.py').read_text(), namespace)
             assert namespace['value']() == 1
-            return SandboxRunOutput(exit_code=0)
+            return SandboxRunOutput(stdout='1 passed in 0.01s\n', exit_code=0)
         except AssertionError:
             return SandboxRunOutput(stderr='AssertionError', exit_code=1)
 
@@ -36,19 +36,32 @@ class Runner:
 @pytest.mark.anyio
 async def test_full_reproduction(tmp_path):
     (tmp_path / 'sample.py').write_text('def value():\n    return 0\n')
+    (tmp_path / 'tests').mkdir()
+    (tmp_path / 'tests' / 'test_sample.py').write_text('import sample\n\ndef test_value():\n    assert sample.value() == 1\n')
     service = MemoryService(InMemoryMemoryRepository())
     await service.remember_episode(paper_title='Previous', error_signature='AssertionError', error_category='assertion', root_cause='wrong value', fix_strategy='correct value')
     runner = Runner(tmp_path)
     registry = ToolRegistry([ListDirTool(tmp_path), ReadFileTool(tmp_path), RunInSandboxTool(runner), RecallMemoryTool(service), EditFileTool(tmp_path)])
-    command = 'import sample; assert sample.value() == 1'
-    planner = Planner([call('list_dir'), call('read_file', path='sample.py'), call('run_in_sandbox', command=command), call('recall_memory', query='AssertionError'), call('edit_file', path='sample.py', target='return 0', replacement='return 1'), call('run_in_sandbox', command=command), ReactDecision(thought='verified', action='finish', final_summary='Fixed', root_cause='Wrong value', fix_strategy='Return one')])
+    command = 'python -m pytest -q tests/test_sample.py'
+    planner = Planner([
+        call('list_dir'),
+        call('read_file', path='sample.py'),
+        call('run_acceptance'),
+        call('recall_memory', query='AssertionError'),
+        call('edit_file', path='sample.py', target='return 0', replacement='return 1'),
+        call('run_acceptance'),
+        ReactDecision(thought='verified', action='finish', final_summary='Fixed', root_cause='Wrong value', fix_strategy='Return one'),
+    ])
     repository = InMemoryReactTraceRepository()
-    engine = ReactAgentEngine(planner, registry, service, repository)
+    async def final_verifier(root):
+        return 'return 1' in (root / 'sample.py').read_text()
+    engine = ReactAgentEngine(planner, registry, service, repository, acceptance_command=command, final_verifier=final_verifier)
     trace = await engine.run(paper_title='Paper', workspace_path=str(tmp_path), objective='Fix assertion')
     assert trace.status == 'COMPLETED' and trace.steps_taken == 7
     assert 'return 1' in (tmp_path / 'sample.py').read_text()
     assert (await repository.get(trace.trace_id)) == trace
     episode = await service.repository.get_episode(trace.episode_memory_id)
+    assert trace.working_memory_snapshot['verification']['objective_verified'] is True and trace.final_summary == 'Fixed'
     assert episode.verified and episode.root_cause == 'Wrong value'
 
 
@@ -183,7 +196,7 @@ async def test_async_route_creates_running_trace(tmp_path, monkeypatch):
 
     async def background(request, planner, trace):
         entered.set()
-        await release.wait()
+        await asyncio.wait_for(release.wait(), timeout=5)
 
     async def planner():
         return Planner([])
@@ -202,9 +215,9 @@ async def test_async_route_creates_running_trace(tmp_path, monkeypatch):
         assert response.status_code == 200
         assert response.json()['status'] == 'RUNNING'
         assert (await repository.get(response.json()['trace_id'])).steps_taken == 0
-        await entered.wait()
+        await asyncio.wait_for(entered.wait(), timeout=5)
         release.set()
-        await asyncio.gather(*router._background_tasks)
+        await asyncio.wait_for(asyncio.gather(*router._background_tasks), timeout=5)
 
 
 @pytest.mark.anyio
@@ -248,7 +261,7 @@ async def test_cancel_running_trace(tmp_path, monkeypatch):
     async def background(request, planner, trace):
         entered.set()
         try:
-            await asyncio.Event().wait()
+            await asyncio.wait_for(asyncio.Event().wait(), timeout=5)
         finally:
             cancelled.set()
 
@@ -266,7 +279,7 @@ async def test_cancel_running_trace(tmp_path, monkeypatch):
     async with AsyncClient(transport=ASGITransport(app=app), base_url='http://test') as client:
         response = await client.post('/api/v1/react/reproduce', json={'paper_title': 'P', 'workspace_path': str(tmp_path), 'async_mode': True})
         trace_id = response.json()['trace_id']
-        await entered.wait()
+        await asyncio.wait_for(entered.wait(), timeout=5)
         response = await client.post(f'/api/v1/react/traces/{trace_id}/cancel')
         assert response.status_code == 200
         assert response.json()['status'] == 'CANCELLED'

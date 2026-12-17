@@ -1,8 +1,8 @@
 import asyncio
 import logging
-import shutil
 from datetime import datetime, timezone
 from pathlib import Path
+from collections.abc import Awaitable, Callable
 from typing import Annotated, Any, Literal
 from uuid import uuid4
 
@@ -14,11 +14,31 @@ from module_agent.memory.adapters.database.repository import SqlAlchemyMemoryRep
 from module_agent.memory.application.service import MemoryService
 from module_agent.memory.domain.working_memory import WorkingMemory
 from module_agent.react.adapters.database.repository import SqlAlchemyReactTraceRepository
+from module_agent.react.adapters.environment_tools import ENVIRONMENT_TOOLS, EnvironmentSession
 from module_agent.react.adapters.llm_planner import build_llm_react_planner
 from module_agent.react.adapters.sandbox_runner import DockerSandboxRunner, LocalSubprocessSandboxRunner
-from module_agent.react.adapters.tools import ListDirTool, ReadFileTool, SearchCodeTool, EditFileTool, WriteFileTool, RunInSandboxTool, RecallMemoryTool, PinFactTool
-from module_agent.react.adapters.workspace import cleanup_managed_workspaces, prepare_reproduction_workspace, validate_github_url
+from module_agent.react.adapters.tools import (
+    EditFileTool,
+    ListDirTool,
+    PinFactTool,
+    ReadFileTool,
+    RecallMemoryTool,
+    RunAcceptanceTool,
+    RunInSandboxTool,
+    SearchCodeTool,
+    WriteFileTool,
+)
+import os
+import tempfile
+from module_agent.react.adapters.workspace import (
+    cleanup_managed_workspaces,
+    prepare_isolated_artifact_workspace,
+    prepare_reproduction_workspace,
+    validate_github_url,
+)
 from module_agent.react.application.engine import ReactAgentEngine
+from module_agent.react.application.experiment import IndependentReplay, plan_experiment
+from module_agent.react.application.verification import VerificationContract, normalize_expected_artifacts
 from module_agent.react.domain.tools import ToolRegistry
 from module_agent.react.domain.trace import ReactPlanner, ReactRunTrace
 from module_agent.shared.config import app_settings
@@ -36,7 +56,21 @@ async def get_react_session():
 
 @react_router.get('/tools')
 async def list_tools():
-    return [{'name': t.name, 'description': t.description, 'input_schema': t.input_schema} for t in (ListDirTool, ReadFileTool, SearchCodeTool, EditFileTool, WriteFileTool, RunInSandboxTool, RecallMemoryTool, PinFactTool)]
+    return [
+        {'name': t.name, 'description': t.description, 'input_schema': t.input_schema}
+        for t in (
+            ListDirTool,
+            ReadFileTool,
+            SearchCodeTool,
+            EditFileTool,
+            WriteFileTool,
+            RunInSandboxTool,
+            RunAcceptanceTool,
+            RecallMemoryTool,
+            PinFactTool,
+            *(ENVIRONMENT_TOOLS if app_settings.react_environment_root else ()),
+        )
+    ]
 
 
 @react_router.get('/traces', response_model=list[ReactRunTrace])
@@ -85,6 +119,8 @@ class ReproduceRequest(BaseModel):
     pdf_url: str | None = None
     workspace_path: str | None = None
     objective: str | None = None
+    acceptance_command: str | None = None
+    expected_artifacts: list[str] | None = None
     max_steps: int = Field(default=10, ge=1, le=25)
     sandbox_mode: Literal['auto', 'docker', 'local'] = 'auto'
     network_mode: Literal['none', 'bridge'] = 'none'
@@ -92,14 +128,34 @@ class ReproduceRequest(BaseModel):
     memory_limit_mb: int = Field(default=1024, ge=256, le=16384)
     command_timeout_seconds: int = Field(default=60, ge=10, le=600)
     async_mode: bool = False
+    experiment_protocol: Literal['levenshtein-distance-v1'] | None = None
+
+    def check_protocol(self) -> None:
+        if not self.experiment_protocol:
+            return
+        if not app_settings.react_environment_root or self.sandbox_mode == 'local' or self.network_mode != 'none':
+            raise ValueError('Independent replay requires managed offline Docker')
+        if self.acceptance_command is not None or self.expected_artifacts is not None:
+            raise ValueError('The experiment protocol owns the acceptance command and output contract')
 
 
 async def validate_workspace(request: ReproduceRequest) -> None:
     try:
+        request.check_protocol()
+        if app_settings.react_environment_root:
+            storage = app_settings.react_environment_root.resolve()
+            work = Path(request.workspace_path or 'workspaces/reproduction').expanduser().resolve()
+            if work.is_relative_to(storage) or storage.is_relative_to(work):
+                raise ValueError('Environment storage must be outside the workspace')
         if request.repo_url:
             validate_github_url(request.repo_url)
         if request.workspace_path and not Path(request.workspace_path).expanduser().resolve().is_dir():
             raise ValueError('workspace_path must be an existing directory')
+        if request.acceptance_command is not None and not request.acceptance_command.strip():
+            raise ValueError('acceptance_command cannot be blank')
+        if request.expected_artifacts is not None:
+            base = Path(request.workspace_path).expanduser().resolve() if request.workspace_path else Path('workspaces/reproduction/_check').resolve()
+            normalize_expected_artifacts(base, request.expected_artifacts)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -112,25 +168,101 @@ async def get_react_planner() -> ReactPlanner:
     return build_llm_react_planner()
 
 
-async def _execute(request: ReproduceRequest, planner: ReactPlanner, session: AsyncSession, trace_id: str) -> ReactRunTrace:
+async def get_react_final_verifier() -> Callable[[Path], Awaitable[bool]] | None:
+    """Inject an optional trusted blind verifier for independent objective checks."""
+    return None
+
+
+async def get_react_verifier_contract() -> VerificationContract:
+    """Server-trusted verification contract distinguishing artifact-producing vs explicit non-file computational runs."""
+    return 'default'
+
+
+async def _execute(
+    request: ReproduceRequest,
+    planner: ReactPlanner,
+    session: AsyncSession,
+    trace_id: str,
+    final_verifier: Callable[[Path], Awaitable[bool]] | None = None,
+    verification_contract: VerificationContract = 'default',
+) -> ReactRunTrace:
+    request.check_protocol()
     objective = request.objective or f'Reproduce {request.paper_title}'
+    acceptance_command = request.acceptance_command
+    artifact_provenance = 'in_place'
     workspace = await prepare_reproduction_workspace(trace_id=trace_id, repo_url=request.repo_url, workspace_path=request.workspace_path, base_dir=Path('workspaces/reproduction'), paper_title=request.paper_title, objective=objective, pdf_url=request.pdf_url)
+    if request.workspace_path and request.expected_artifacts:
+        expected_rels = normalize_expected_artifacts(workspace, request.expected_artifacts)
+        if any((workspace / rel).exists() for rel in expected_rels):
+            default_base = Path('workspaces/reproduction').expanduser().resolve()
+            candidate_dest = (default_base / trace_id).resolve()
+            isolated_base = (
+                Path(tempfile.gettempdir()) / f'react_isolated_{os.getpid()}'
+                if (candidate_dest.is_relative_to(workspace) or workspace.is_relative_to(candidate_dest))
+                else default_base
+            )
+            workspace = prepare_isolated_artifact_workspace(
+                trace_id=trace_id,
+                source_workspace=workspace,
+                expected_artifacts=expected_rels,
+                base_dir=isolated_base,
+            )
+            artifact_provenance = 'isolated_working_copy'
     memory = MemoryService(SqlAlchemyMemoryRepository(session))
-    use_docker = request.sandbox_mode != 'local' and bool(shutil.which('docker'))
+    use_docker = request.sandbox_mode != 'local'
     runner = DockerSandboxRunner(workspace, image=app_settings.validation_sandbox_image or 'python:3.11', network_mode=request.network_mode, cpu_limit=request.cpu_limit, memory_limit_mb=request.memory_limit_mb, command_timeout_seconds=request.command_timeout_seconds) if use_docker else LocalSubprocessSandboxRunner(workspace, command_timeout_seconds=request.command_timeout_seconds)
+    environment_tools = []
+    root = app_settings.react_environment_root
+    if root and isinstance(runner, DockerSandboxRunner) and request.network_mode == 'none':
+        runner = EnvironmentSession(root, runner)
+        environment_tools = [tool(runner) for tool in ENVIRONMENT_TOOLS]
+    if request.experiment_protocol:
+        if not isinstance(runner, EnvironmentSession) or final_verifier is not None or verification_contract != 'default':
+            raise ValueError('Conflicting independent verification configuration')
+        planning = build_llm_react_planner(stage='experiment_planning')
+        plan = await plan_experiment(workspace, objective, planning.completion)
+        final_verifier = IndependentReplay(plan, runner)
+        verification_contract = 'non_file_computation'
+        acceptance_command = plan.command
+        objective = plan.objective
     registry = ToolRegistry([
+        *environment_tools,
         ListDirTool(workspace), ReadFileTool(workspace), SearchCodeTool(workspace),
         EditFileTool(workspace), WriteFileTool(workspace), RunInSandboxTool(runner, command_timeout_seconds=request.command_timeout_seconds), RecallMemoryTool(memory),
         PinFactTool(WorkingMemory(objective=objective)),
     ])
-    engine = ReactAgentEngine(planner, registry, memory, SqlAlchemyReactTraceRepository(session), max_steps=request.max_steps)
+    engine = ReactAgentEngine(
+        planner,
+        registry,
+        memory,
+        SqlAlchemyReactTraceRepository(session),
+        max_steps=request.max_steps,
+        acceptance_command=acceptance_command,
+        final_verifier=final_verifier,
+        expected_artifacts=request.expected_artifacts,
+        verification_contract=verification_contract,
+        artifact_provenance=artifact_provenance,
+    )
     return await engine.run(paper_title=request.paper_title, workspace_path=str(workspace), objective=objective, repo_url=request.repo_url, trace_id=trace_id)
 
 
-async def _run_background(request: ReproduceRequest, planner: ReactPlanner, trace: ReactRunTrace) -> None:
+async def _run_background(
+    request: ReproduceRequest,
+    planner: ReactPlanner,
+    trace: ReactRunTrace,
+    final_verifier: Callable[[Path], Awaitable[bool]] | None = None,
+    verification_contract: VerificationContract = 'default',
+) -> None:
     async with async_session_factory() as session:
         try:
-            await _execute(request, planner, session, trace.trace_id)
+            await _execute(
+                request,
+                planner,
+                session,
+                trace.trace_id,
+                final_verifier=final_verifier,
+                verification_contract=verification_contract,
+            )
         except asyncio.CancelledError:
             raise
         except Exception as exc:
@@ -147,6 +279,8 @@ async def reproduce(
     _validated: Annotated[None, Depends(validate_workspace)],
     planner: Annotated[ReactPlanner, Depends(get_react_planner)],
     session: Annotated[AsyncSession, Depends(get_react_session)],
+    final_verifier: Annotated[Callable[[Path], Awaitable[bool]] | None, Depends(get_react_final_verifier)] = None,
+    verification_contract: Annotated[VerificationContract, Depends(get_react_verifier_contract)] = 'default',
 ):
     trace_id = str(uuid4())
     if request.async_mode:
@@ -155,7 +289,18 @@ async def reproduce(
         await SqlAlchemyReactTraceRepository(session).save(trace)
         async def run_registered():
             try:
-                await _run_background(request, planner, trace)
+                if final_verifier is None and verification_contract == 'default':
+                    await _run_background(request, planner, trace)
+                elif verification_contract == 'default':
+                    await _run_background(request, planner, trace, final_verifier=final_verifier)
+                else:
+                    await _run_background(
+                        request,
+                        planner,
+                        trace,
+                        final_verifier=final_verifier,
+                        verification_contract=verification_contract,
+                    )
             finally:
                 _active_tasks.pop(trace_id, None)
 
@@ -166,6 +311,13 @@ async def reproduce(
         task.add_done_callback(_background_tasks.discard)
         return trace
     try:
-        return await _execute(request, planner, session, trace_id)
+        return await _execute(
+            request,
+            planner,
+            session,
+            trace_id,
+            final_verifier=final_verifier,
+            verification_contract=verification_contract,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

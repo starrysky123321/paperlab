@@ -5,10 +5,10 @@ from module_agent.shared.llm.call import observed_model_call
 from module_agent.shared.llm.qwen_client import qwen_client_manager
 
 
-def build_llm_react_planner() -> JsonLlmReactPlanner:
+def build_llm_react_planner(*, stage: str = 'react_planner') -> JsonLlmReactPlanner:
     async def complete(prompt: str) -> str:
         async with observed_model_call(
-            stage='react_planner', model=app_settings.qwen_model,
+            stage=stage, model=app_settings.qwen_model,
             timeout_seconds=app_settings.qwen_call_timeout_seconds,
         ):
             response = await qwen_client_manager.get_client().chat.completions.create(
