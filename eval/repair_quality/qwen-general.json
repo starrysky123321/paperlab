@@ -1,0 +1,1054 @@
+{
+  "image": "sha256:9392c19067a0fc7e64ba20f7f35edf14a9002ede2a2b23e121bdba49e3252601",
+  "retry": "general",
+  "model": {
+    "name": "qwen3:1.7b",
+    "model": "qwen3:1.7b",
+    "modified_at": "2026-04-28T10:24:19.437359393+08:00",
+    "size": 1359293444,
+    "digest": "8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7",
+    "details": {
+      "parent_model": "",
+      "format": "gguf",
+      "family": "qwen3",
+      "families": [
+        "qwen3"
+      ],
+      "parameter_size": "2.0B",
+      "quantization_level": "Q4_K_M"
+    }
+  },
+  "options": {
+    "seed": 42,
+    "temperature": 0,
+    "num_ctx": 4096,
+    "num_predict": 192
+  },
+  "cases_sha256": "505933c6839baf84ce747f795aa25fcb5e9e849b3529ae8227b8eab444afbeb2",
+  "results": [
+    {
+      "name": "mean",
+      "status": "COMPLETED",
+      "first_pass": true,
+      "final_pass": true,
+      "public_pass": true,
+      "steps": 3,
+      "seconds": 0.571,
+      "hidden": [
+        5,
+        -2
+      ],
+      "expected": [
+        5.0,
+        -2.0
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"statistics.mean(x)\"}",
+          "input_tokens": 136,
+          "output_tokens": 9,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": true,
+          "actual": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "name": "variance",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 2.096,
+      "hidden": [
+        25,
+        0
+      ],
+      "expected": [
+        0.0,
+        2.6666666666666665
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"sum(t*t for t in x)/len(x)\"}",
+          "input_tokens": 146,
+          "output_tokens": 16,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"return math.sqrt(statistics.pvariance(x))\"}",
+          "input_tokens": 109,
+          "output_tokens": 15,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(x)**2\"}",
+          "input_tokens": 121,
+          "output_tokens": 9,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            5.0
+          ]
+        },
+        {
+          "passed": false,
+          "actual": {
+            "error": "Traceback (most recent call last):\n  File \"<string>\", line 2, in <module>\n  File \"<frozen runpy>\", line 290, in run_path\n  File \"<frozen runpy>\", line 259, in _get_code_from_file\n  File \"/solution.py\", line 4\n    return return math.sqrt(statistics.pvariance(x))\n           ^^^^^^\nSyntaxError: invalid syntax\n"
+          }
+        },
+        {
+          "passed": false,
+          "actual": [
+            16
+          ]
+        }
+      ]
+    },
+    {
+      "name": "median",
+      "status": "COMPLETED",
+      "first_pass": true,
+      "final_pass": true,
+      "public_pass": true,
+      "steps": 3,
+      "seconds": 0.6,
+      "hidden": [
+        5,
+        3.0
+      ],
+      "expected": [
+        5,
+        3.0
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"statistics.median(x)\"}",
+          "input_tokens": 145,
+          "output_tokens": 9,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": true,
+          "actual": [
+            2.5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rms",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 2.113,
+      "hidden": {
+        "error": "solution.py\", line 4\n    return import math; import statistics; return statistics.mean([abs(val - math.sqrt(sum([abs(val - x[i])**2 for i in range(len(x))])) for val in x])\n                                                                                                                                                     ^\nSyntaxError: closing parenthesis ']' does not match opening parenthesis '('\n"
+      },
+      "expected": [
+        2.0,
+        2.160246899469287
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"statistics.mean([t for t in x])\"}",
+          "input_tokens": 161,
+          "output_tokens": 14,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"import math; import statistics; return math.sqrt(sum(x**2)/len(x))\"}",
+          "input_tokens": 110,
+          "output_tokens": 22,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"import math; import statistics; return statistics.mean([abs(val - math.sqrt(sum([abs(val - x[i])**2 for i in range(len(x))])) for val in x])\"}",
+          "input_tokens": 122,
+          "output_tokens": 42,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            3.5
+          ]
+        },
+        {
+          "passed": false,
+          "actual": {
+            "error": "Traceback (most recent call last):\n  File \"<string>\", line 2, in <module>\n  File \"<frozen runpy>\", line 290, in run_path\n  File \"<frozen runpy>\", line 259, in _get_code_from_file\n  File \"/solution.py\", line 4\n    return import math; import statistics; return math.sqrt(sum(x**2)/len(x))\n           ^^^^^^\nSyntaxError: invalid syntax\n"
+          }
+        },
+        {
+          "passed": false,
+          "actual": {
+            "error": "solution.py\", line 4\n    return import math; import statistics; return statistics.mean([abs(val - math.sqrt(sum([abs(val - x[i])**2 for i in range(len(x))])) for val in x])\n                                                                                                                                                     ^\nSyntaxError: closing parenthesis ']' does not match opening parenthesis '('\n"
+          }
+        }
+      ]
+    },
+    {
+      "name": "norm",
+      "status": "COMPLETED",
+      "first_pass": false,
+      "final_pass": true,
+      "public_pass": true,
+      "steps": 5,
+      "seconds": 1.708,
+      "hidden": [
+        3.7416573867739413,
+        0.0
+      ],
+      "expected": [
+        3.7416573867739413,
+        0.0
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"sum(abs(t) for t in x)\"}",
+          "input_tokens": 143,
+          "output_tokens": 14,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"math.sqrt(sum(x*x for x in x))\"}",
+          "input_tokens": 110,
+          "output_tokens": 15,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            7
+          ]
+        },
+        {
+          "passed": true,
+          "actual": [
+            5.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "l1",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 2.089,
+      "hidden": [
+        0,
+        0
+      ],
+      "expected": [
+        7,
+        5
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"sum(x)\"}",
+          "input_tokens": 136,
+          "output_tokens": 8,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(x)\"}",
+          "input_tokens": 109,
+          "output_tokens": 8,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(abs(val - x[i]) for i, val in enumerate(x))\"}",
+          "input_tokens": 121,
+          "output_tokens": 20,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            -1
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            -1
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "argmax",
+      "status": "COMPLETED",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": true,
+      "steps": 3,
+      "seconds": 0.616,
+      "hidden": [
+        -1,
+        4
+      ],
+      "expected": [
+        2,
+        0
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"math.floor(x[0])\"}",
+          "input_tokens": 142,
+          "output_tokens": 11,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": true,
+          "actual": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "energy",
+      "status": "COMPLETED",
+      "first_pass": false,
+      "final_pass": true,
+      "public_pass": true,
+      "steps": 7,
+      "seconds": 1.824,
+      "hidden": [
+        8,
+        14
+      ],
+      "expected": [
+        8,
+        14
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"sum(x)**2\"}",
+          "input_tokens": 140,
+          "output_tokens": 9,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(x)**2\"}",
+          "input_tokens": 111,
+          "output_tokens": 9,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(x**2 for x in x)\"}",
+          "input_tokens": 123,
+          "output_tokens": 14,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            25
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            25
+          ]
+        },
+        {
+          "passed": true,
+          "actual": [
+            13
+          ]
+        }
+      ]
+    },
+    {
+      "name": "moving",
+      "status": "COMPLETED",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": true,
+      "steps": 7,
+      "seconds": 1.865,
+      "hidden": {
+        "error": "Invalid numeric output"
+      },
+      "expected": [
+        8,
+        4
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"sum(x[-3:])/len(x)\"}",
+          "input_tokens": 156,
+          "output_tokens": 14,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"mean(x[-3:]) if len(x)>=3 else x\"}",
+          "input_tokens": 116,
+          "output_tokens": 18,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(x[-3:]) / len(x[-3:]) if len(x)>=3 else x\"}",
+          "input_tokens": 128,
+          "output_tokens": 23,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            2.25
+          ]
+        },
+        {
+          "passed": false,
+          "actual": {
+            "error": "Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"<string>\", line 3, in <listcomp>\n  File \"/solution.py\", line 4, in solve\n    return mean(x[-3:]) if len(x)>=3 else x\n           ^^^^\nNameError: name 'mean' is not defined\n"
+          }
+        },
+        {
+          "passed": true,
+          "actual": [
+            3.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "positive",
+      "status": "COMPLETED",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": true,
+      "steps": 5,
+      "seconds": 1.25,
+      "hidden": [
+        0.75,
+        0.0
+      ],
+      "expected": [
+        0.5,
+        0.0
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"sum(t>=0 for t in x)/len(x)\"}",
+          "input_tokens": 150,
+          "output_tokens": 17,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(x)/len(x)\"}",
+          "input_tokens": 112,
+          "output_tokens": 11,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            1.0
+          ]
+        },
+        {
+          "passed": true,
+          "actual": [
+            0.5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "logsumexp",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 1.857,
+      "hidden": {
+        "error": "Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"<string>\", line 3, in <listcomp>\n  File \"/solution.py\", line 4, in solve\n    return sum(math.exp(x))\n               ^^^^^^^^^^^\nTypeError: must be real number, not list\n"
+      },
+      "expected": [
+        -899.6867383124818,
+        0.6931471805599453
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"sum(math.exp(t) for t in x)\"}",
+          "input_tokens": 300,
+          "output_tokens": 15,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(math.exp(x))\"}",
+          "input_tokens": 117,
+          "output_tokens": 10,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(math.exp(x))\"}",
+          "input_tokens": 129,
+          "output_tokens": 10,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": {
+            "error": "Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"<string>\", line 3, in <listcomp>\n  File \"/solution.py\", line 4, in solve\n    return sum(math.exp(t) for t in x)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/solution.py\", line 4, in <genexpr>\n    return sum(math.exp(t) for t in x)\n               ^^^^^^^^^^^\nOverflowError: math range error\n"
+          }
+        },
+        {
+          "passed": false,
+          "actual": {
+            "error": "Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"<string>\", line 3, in <listcomp>\n  File \"/solution.py\", line 4, in solve\n    return sum(math.exp(x))\n               ^^^^^^^^^^^\nTypeError: must be real number, not list\n"
+          }
+        },
+        {
+          "passed": false,
+          "actual": {
+            "error": "Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"<string>\", line 3, in <listcomp>\n  File \"/solution.py\", line 4, in solve\n    return sum(math.exp(x))\n               ^^^^^^^^^^^\nTypeError: must be real number, not list\n"
+          }
+        }
+      ]
+    },
+    {
+      "name": "entropy",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 2.18,
+      "hidden": [
+        0.0,
+        -5.0
+      ],
+      "expected": [
+        -0.0,
+        1.5
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"-sum(p*math.log(p) for p in x)\"}",
+          "input_tokens": 173,
+          "output_tokens": 17,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(math.log2(x[i]) for i in range(len(x)) if x[i])\"}",
+          "input_tokens": 116,
+          "output_tokens": 23,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(math.log2(x[i]) for i in range(len(x)) if x[i])\"}",
+          "input_tokens": 128,
+          "output_tokens": 23,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            0.6931471805599453
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            -2.0
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            -2.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "geomean",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 2.012,
+      "hidden": {
+        "error": "Traceback (most recent call last):\n  File \"<string>\", line 2, in <module>\n  File \"<frozen runpy>\", line 290, in run_path\n  File \"<frozen runpy>\", line 259, in _get_code_from_file\n  File \"/solution.py\", line 4\n    return import math; math.sqrt(math.prod(x))\n           ^^^^^^\nSyntaxError: invalid syntax\n"
+      },
+      "expected": [
+        2.0,
+        5.0
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"math.prod(x)/len(x)\"}",
+          "input_tokens": 146,
+          "output_tokens": 12,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"math.sqrt(x[0]*x[1]*x[2]*...)\"}",
+          "input_tokens": 113,
+          "output_tokens": 21,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"import math; math.sqrt(math.prod(x))\"}",
+          "input_tokens": 125,
+          "output_tokens": 14,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            4.5
+          ]
+        },
+        {
+          "passed": false,
+          "actual": {
+            "error": "Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"<string>\", line 3, in <listcomp>\n  File \"/solution.py\", line 4, in solve\n    return math.sqrt(x[0]*x[1]*x[2]*...)\n                               ~^^^\nIndexError: list index out of range\n"
+          }
+        },
+        {
+          "passed": false,
+          "actual": {
+            "error": "Traceback (most recent call last):\n  File \"<string>\", line 2, in <module>\n  File \"<frozen runpy>\", line 290, in run_path\n  File \"<frozen runpy>\", line 259, in _get_code_from_file\n  File \"/solution.py\", line 4\n    return import math; math.sqrt(math.prod(x))\n           ^^^^^^\nSyntaxError: invalid syntax\n"
+          }
+        }
+      ]
+    },
+    {
+      "name": "harmonic",
+      "status": "COMPLETED",
+      "first_pass": false,
+      "final_pass": true,
+      "public_pass": true,
+      "steps": 5,
+      "seconds": 1.595,
+      "hidden": [
+        1.7142857142857142,
+        3.0
+      ],
+      "expected": [
+        1.7142857142857142,
+        3.0
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"sum(1/t for t in x)\"}",
+          "input_tokens": 181,
+          "output_tokens": 14,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"statistics.harmonic_mean(x)\"}",
+          "input_tokens": 113,
+          "output_tokens": 11,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            0.75
+          ]
+        },
+        {
+          "passed": true,
+          "actual": [
+            2.6666666666666665
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dot",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 2.188,
+      "hidden": {
+        "error": " line 3, in <listcomp>\n  File \"/solution.py\", line 4, in solve\n    return sum(x[i]*x[j] for i in range(len(x)) for j in range(i+1))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/solution.py\", line 4, in <genexpr>\n    return sum(x[i]*x[j] for i in range(len(x)) for j in range(i+1))\n               ~~~~^~~~~\nTypeError: can't multiply sequence by non-int of type 'list'\n"
+      },
+      "expected": [
+        -1,
+        6
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"sum(x[0])*sum(x[1])\"}",
+          "input_tokens": 154,
+          "output_tokens": 15,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(x[i]*x[j] for i in range(len(x)) for j in range(i+1))\"}",
+          "input_tokens": 114,
+          "output_tokens": 27,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(x[i]*x[j] for i in range(len(x)) for j in range(i+1))\"}",
+          "input_tokens": 126,
+          "output_tokens": 27,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            25
+          ]
+        },
+        {
+          "passed": false,
+          "actual": {
+            "error": " line 3, in <listcomp>\n  File \"/solution.py\", line 4, in solve\n    return sum(x[i]*x[j] for i in range(len(x)) for j in range(i+1))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/solution.py\", line 4, in <genexpr>\n    return sum(x[i]*x[j] for i in range(len(x)) for j in range(i+1))\n               ~~~~^~~~~\nTypeError: can't multiply sequence by non-int of type 'list'\n"
+          }
+        },
+        {
+          "passed": false,
+          "actual": {
+            "error": " line 3, in <listcomp>\n  File \"/solution.py\", line 4, in solve\n    return sum(x[i]*x[j] for i in range(len(x)) for j in range(i+1))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/solution.py\", line 4, in <genexpr>\n    return sum(x[i]*x[j] for i in range(len(x)) for j in range(i+1))\n               ~~~~^~~~~\nTypeError: can't multiply sequence by non-int of type 'list'\n"
+          }
+        }
+      ]
+    },
+    {
+      "name": "mse",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 2.062,
+      "hidden": {
+        "error": "e 3, in <module>\n  File \"<string>\", line 3, in <listcomp>\n  File \"/solution.py\", line 4, in solve\n    return sum((x[i]**2 for i in range(len(x))))/len(x)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/solution.py\", line 4, in <genexpr>\n    return sum((x[i]**2 for i in range(len(x))))/len(x)\n                ~~~~^^~\nTypeError: unsupported operand type(s) for ** or pow(): 'list' and 'int'\n"
+      },
+      "expected": [
+        3.3333333333333335,
+        4.0
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"sum(math.sqrt((a-b)**2) for a,b in zip(*x))\"}",
+          "input_tokens": 159,
+          "output_tokens": 22,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum((x[i]**2 for i in range(len(x))))/len(x)\"}",
+          "input_tokens": 115,
+          "output_tokens": 22,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum((x[i]**2 for i in range(len(x))))/len(x)\"}",
+          "input_tokens": 127,
+          "output_tokens": 22,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            3.0
+          ]
+        },
+        {
+          "passed": false,
+          "actual": {
+            "error": "e 3, in <module>\n  File \"<string>\", line 3, in <listcomp>\n  File \"/solution.py\", line 4, in solve\n    return sum((x[i]**2 for i in range(len(x))))/len(x)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/solution.py\", line 4, in <genexpr>\n    return sum((x[i]**2 for i in range(len(x))))/len(x)\n                ~~~~^^~\nTypeError: unsupported operand type(s) for ** or pow(): 'list' and 'int'\n"
+          }
+        },
+        {
+          "passed": false,
+          "actual": {
+            "error": "e 3, in <module>\n  File \"<string>\", line 3, in <listcomp>\n  File \"/solution.py\", line 4, in solve\n    return sum((x[i]**2 for i in range(len(x))))/len(x)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/solution.py\", line 4, in <genexpr>\n    return sum((x[i]**2 for i in range(len(x))))/len(x)\n                ~~~~^^~\nTypeError: unsupported operand type(s) for ** or pow(): 'list' and 'int'\n"
+          }
+        }
+      ]
+    },
+    {
+      "name": "accuracy",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 2.025,
+      "hidden": {
+        "error": "Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"<string>\", line 3, in <listcomp>\n  File \"/solution.py\", line 4, in solve\n    return sum(math.comb(len(x), 2))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: 'int' object is not iterable\n"
+      },
+      "expected": [
+        0.3333333333333333,
+        0.0
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"sum(math.isclose(a,b,rel_tol=1e-03,abs_tol=1e-03) for a,b in zip(*x))\"}",
+          "input_tokens": 158,
+          "output_tokens": 38,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(math.comb(len(x),2))\"}",
+          "input_tokens": 116,
+          "output_tokens": 14,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(math.comb(len(x), 2))\"}",
+          "input_tokens": 128,
+          "output_tokens": 15,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            2
+          ]
+        },
+        {
+          "passed": false,
+          "actual": {
+            "error": "Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"<string>\", line 3, in <listcomp>\n  File \"/solution.py\", line 4, in solve\n    return sum(math.comb(len(x),2))\n           ^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: 'int' object is not iterable\n"
+          }
+        },
+        {
+          "passed": false,
+          "actual": {
+            "error": "Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"<string>\", line 3, in <listcomp>\n  File \"/solution.py\", line 4, in solve\n    return sum(math.comb(len(x), 2))\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: 'int' object is not iterable\n"
+          }
+        }
+      ]
+    },
+    {
+      "name": "f1",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 1.767,
+      "hidden": [
+        0,
+        1.2000000000000002
+      ],
+      "expected": [
+        0,
+        0.5333333333333333
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"statistics.harmonic_mean(x)/2\"}",
+          "input_tokens": 168,
+          "output_tokens": 12,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(x)\"}",
+          "input_tokens": 119,
+          "output_tokens": 8,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum([x[i] for i in range(len(x)) if x[i] != 0])\"}",
+          "input_tokens": 131,
+          "output_tokens": 25,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            0.3333333333333333
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            1.5
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            1.5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "slope",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 1.982,
+      "hidden": [
+        13,
+        -1
+      ],
+      "expected": [
+        2.3,
+        -3.0
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"(x[-1]-x[0])/len(x)\"}",
+          "input_tokens": 181,
+          "output_tokens": 17,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(x)\"}",
+          "input_tokens": 125,
+          "output_tokens": 8,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(x)\"}",
+          "input_tokens": 137,
+          "output_tokens": 8,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            1.3333333333333333
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            12
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "name": "auc",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 1.712,
+      "hidden": {
+        "error": "Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"<string>\", line 3, in <listcomp>\n  File \"/solution.py\", line 4, in solve\n    return sum(x)*step/2\n                  ^^^^\nNameError: name 'step' is not defined\n"
+      },
+      "expected": [
+        4.0,
+        11.0
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"sum(x)\"}",
+          "input_tokens": 149,
+          "output_tokens": 8,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(x)*step/2\"}",
+          "input_tokens": 119,
+          "output_tokens": 11,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(x)*step/2\"}",
+          "input_tokens": 131,
+          "output_tokens": 11,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            6
+          ]
+        },
+        {
+          "passed": false,
+          "actual": {
+            "error": "Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"<string>\", line 3, in <listcomp>\n  File \"/solution.py\", line 4, in solve\n    return sum(x)*step/2\n                  ^^^^\nNameError: name 'step' is not defined\n"
+          }
+        },
+        {
+          "passed": false,
+          "actual": {
+            "error": "Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"<string>\", line 3, in <listcomp>\n  File \"/solution.py\", line 4, in solve\n    return sum(x)*step/2\n                  ^^^^\nNameError: name 'step' is not defined\n"
+          }
+        }
+      ]
+    }
+  ]
+}

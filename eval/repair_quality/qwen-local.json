@@ -1,0 +1,1096 @@
+{
+  "image": "sha256:9392c19067a0fc7e64ba20f7f35edf14a9002ede2a2b23e121bdba49e3252601",
+  "model": {
+    "name": "qwen3:1.7b",
+    "model": "qwen3:1.7b",
+    "modified_at": "2026-04-28T10:24:19.437359393+08:00",
+    "size": 1359293444,
+    "digest": "8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7",
+    "details": {
+      "parent_model": "",
+      "format": "gguf",
+      "family": "qwen3",
+      "families": [
+        "qwen3"
+      ],
+      "parameter_size": "2.0B",
+      "quantization_level": "Q4_K_M"
+    }
+  },
+  "options": {
+    "seed": 42,
+    "temperature": 0,
+    "num_ctx": 4096,
+    "num_predict": 192
+  },
+  "cases_sha256": "505933c6839baf84ce747f795aa25fcb5e9e849b3529ae8227b8eab444afbeb2",
+  "results": [
+    {
+      "name": "mean",
+      "status": "COMPLETED",
+      "first_pass": true,
+      "final_pass": true,
+      "public_pass": true,
+      "steps": 3,
+      "seconds": 0.762,
+      "hidden": [
+        5,
+        -2
+      ],
+      "expected": [
+        5.0,
+        -2.0
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"statistics.mean(x)\"}",
+          "input_tokens": 136,
+          "output_tokens": 9,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": true,
+          "actual": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "name": "variance",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 1.804,
+      "hidden": [
+        25.0,
+        2.6666666666666665
+      ],
+      "expected": [
+        0.0,
+        2.6666666666666665
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"sum(t*t for t in x)/len(x)\"}",
+          "input_tokens": 146,
+          "output_tokens": 16,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(t*t for t in x)/len(x)\"}",
+          "input_tokens": 351,
+          "output_tokens": 16,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(t*t for t in x)/len(x)\"}",
+          "input_tokens": 556,
+          "output_tokens": 16,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            5.0
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            5.0
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            5.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "median",
+      "status": "COMPLETED",
+      "first_pass": true,
+      "final_pass": true,
+      "public_pass": true,
+      "steps": 3,
+      "seconds": 0.505,
+      "hidden": [
+        5,
+        3.0
+      ],
+      "expected": [
+        5,
+        3.0
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"statistics.median(x)\"}",
+          "input_tokens": 145,
+          "output_tokens": 9,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": true,
+          "actual": [
+            2.5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rms",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 1.851,
+      "hidden": [
+        2,
+        1.3333333333333333
+      ],
+      "expected": [
+        2.0,
+        2.160246899469287
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"statistics.mean([t for t in x])\"}",
+          "input_tokens": 161,
+          "output_tokens": 14,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"statistics.mean([t for t in x])\"}",
+          "input_tokens": 365,
+          "output_tokens": 14,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"statistics.mean([t for t in x])\"}",
+          "input_tokens": 569,
+          "output_tokens": 14,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            3.5
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            3.5
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            3.5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "norm",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 1.788,
+      "hidden": [
+        6,
+        0
+      ],
+      "expected": [
+        3.7416573867739413,
+        0.0
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"sum(abs(t) for t in x)\"}",
+          "input_tokens": 143,
+          "output_tokens": 14,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(abs(t) for t in x)\"}",
+          "input_tokens": 344,
+          "output_tokens": 14,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(abs(t) for t in x)\"}",
+          "input_tokens": 545,
+          "output_tokens": 14,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            7
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            7
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            7
+          ]
+        }
+      ]
+    },
+    {
+      "name": "l1",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 1.867,
+      "hidden": [
+        3,
+        5
+      ],
+      "expected": [
+        7,
+        5
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"sum(x)\"}",
+          "input_tokens": 136,
+          "output_tokens": 8,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"abs(sum(x))\"}",
+          "input_tokens": 331,
+          "output_tokens": 9,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"abs(sum(x))\"}",
+          "input_tokens": 528,
+          "output_tokens": 9,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            -1
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            1
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "argmax",
+      "status": "COMPLETED",
+      "first_pass": true,
+      "final_pass": true,
+      "public_pass": true,
+      "steps": 3,
+      "seconds": 0.581,
+      "hidden": [
+        2,
+        0
+      ],
+      "expected": [
+        2,
+        0
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"x.index(max(x))\"}",
+          "input_tokens": 142,
+          "output_tokens": 10,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": true,
+          "actual": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "energy",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 1.702,
+      "hidden": [
+        0,
+        36
+      ],
+      "expected": [
+        8,
+        14
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"sum(x)**2\"}",
+          "input_tokens": 140,
+          "output_tokens": 9,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(x)**2\"}",
+          "input_tokens": 337,
+          "output_tokens": 9,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(x)**2\"}",
+          "input_tokens": 534,
+          "output_tokens": 9,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            25
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            25
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            25
+          ]
+        }
+      ]
+    },
+    {
+      "name": "moving",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 1.818,
+      "hidden": [
+        8.0,
+        2.4
+      ],
+      "expected": [
+        8,
+        4
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"sum(x[-3:])/len(x)\"}",
+          "input_tokens": 156,
+          "output_tokens": 14,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(x[-3:])/len(x)\"}",
+          "input_tokens": 360,
+          "output_tokens": 14,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(x[-3:])/len(x)\"}",
+          "input_tokens": 564,
+          "output_tokens": 14,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            2.25
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            2.25
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            2.25
+          ]
+        }
+      ]
+    },
+    {
+      "name": "positive",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 1.741,
+      "hidden": [
+        0.75,
+        1.0
+      ],
+      "expected": [
+        0.5,
+        0.0
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"sum(t>=0 for t in x)/len(x)\"}",
+          "input_tokens": 150,
+          "output_tokens": 17,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(t>=0 for t in x)/len(x)\"}",
+          "input_tokens": 356,
+          "output_tokens": 17,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(t>=0 for t in x)/len(x)\"}",
+          "input_tokens": 562,
+          "output_tokens": 17,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            1.0
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            1.0
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            1.0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "logsumexp",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 1.838,
+      "hidden": [
+        0.0,
+        2.0
+      ],
+      "expected": [
+        -899.6867383124818,
+        0.6931471805599453
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"math.log(sum(math.exp(t) for t in x))\"}",
+          "input_tokens": 300,
+          "output_tokens": 17,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(math.exp(t) for t in x)\"}",
+          "input_tokens": 657,
+          "output_tokens": 15,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(math.exp(t) for t in x)\"}",
+          "input_tokens": 1010,
+          "output_tokens": 15,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": {
+            "error": "st recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"<string>\", line 3, in <listcomp>\n  File \"/solution.py\", line 4, in solve\n    return math.log(sum(math.exp(t) for t in x))\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/solution.py\", line 4, in <genexpr>\n    return math.log(sum(math.exp(t) for t in x))\n                        ^^^^^^^^^^^\nOverflowError: math range error\n"
+          }
+        },
+        {
+          "passed": false,
+          "actual": {
+            "error": "Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"<string>\", line 3, in <listcomp>\n  File \"/solution.py\", line 4, in solve\n    return sum(math.exp(t) for t in x)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/solution.py\", line 4, in <genexpr>\n    return sum(math.exp(t) for t in x)\n               ^^^^^^^^^^^\nOverflowError: math range error\n"
+          }
+        },
+        {
+          "passed": false,
+          "actual": {
+            "error": "Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"<string>\", line 3, in <listcomp>\n  File \"/solution.py\", line 4, in solve\n    return sum(math.exp(t) for t in x)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/solution.py\", line 4, in <genexpr>\n    return sum(math.exp(t) for t in x)\n               ^^^^^^^^^^^\nOverflowError: math range error\n"
+          }
+        }
+      ]
+    },
+    {
+      "name": "entropy",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 1.904,
+      "hidden": {
+        "error": "Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"<string>\", line 3, in <listcomp>\n  File \"/solution.py\", line 4, in solve\n    return -sum(p*math.log(p) for p in x)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/solution.py\", line 4, in <genexpr>\n    return -sum(p*math.log(p) for p in x)\n                  ^^^^^^^^^^^\nValueError: math domain error\n"
+      },
+      "expected": [
+        -0.0,
+        1.5
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"-sum(p*math.log(p) for p in x)\"}",
+          "input_tokens": 173,
+          "output_tokens": 17,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"-sum(p*math.log(p) for p in x)\"}",
+          "input_tokens": 394,
+          "output_tokens": 17,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"-sum(p*math.log(p) for p in x)\"}",
+          "input_tokens": 615,
+          "output_tokens": 17,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            0.6931471805599453
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            0.6931471805599453
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            0.6931471805599453
+          ]
+        }
+      ]
+    },
+    {
+      "name": "geomean",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 1.882,
+      "hidden": [
+        2.6666666666666665,
+        5.0
+      ],
+      "expected": [
+        2.0,
+        5.0
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"math.prod(x)/len(x)\"}",
+          "input_tokens": 146,
+          "output_tokens": 12,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"math.prod(x)/len(x)\"}",
+          "input_tokens": 347,
+          "output_tokens": 12,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"math.prod(x)/len(x)\"}",
+          "input_tokens": 548,
+          "output_tokens": 12,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            4.5
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            4.5
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            4.5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "harmonic",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 1.933,
+      "hidden": [
+        1.75,
+        0.6666666666666666
+      ],
+      "expected": [
+        1.7142857142857142,
+        3.0
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"sum(1/t for t in x)\"}",
+          "input_tokens": 181,
+          "output_tokens": 14,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(1/t for t in x)\"}",
+          "input_tokens": 385,
+          "output_tokens": 14,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(1/t for t in x)\"}",
+          "input_tokens": 589,
+          "output_tokens": 14,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            0.75
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            0.75
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            0.75
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dot",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 1.92,
+      "hidden": [
+        6,
+        6
+      ],
+      "expected": [
+        -1,
+        6
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"sum(x[0])*sum(x[1])\"}",
+          "input_tokens": 154,
+          "output_tokens": 15,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(x[0])*sum(x[1])\"}",
+          "input_tokens": 358,
+          "output_tokens": 15,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(x[0])*sum(x[1])\"}",
+          "input_tokens": 562,
+          "output_tokens": 15,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            25
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            25
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            25
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mse",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 2.162,
+      "hidden": [
+        10,
+        4
+      ],
+      "expected": [
+        3.3333333333333335,
+        4.0
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"sum(math.sqrt((a-b)**2) for a,b in zip(*x))\"}",
+          "input_tokens": 159,
+          "output_tokens": 22,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum((a-b)**2 for a,b in zip(*x))\"}",
+          "input_tokens": 371,
+          "output_tokens": 19,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum((a-b)**2 for a,b in zip(*x))\"}",
+          "input_tokens": 578,
+          "output_tokens": 19,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            3.0
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            5
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "accuracy",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 2.681,
+      "hidden": [
+        1,
+        0
+      ],
+      "expected": [
+        0.3333333333333333,
+        0.0
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"sum(math.isclose(a,b,rel_tol=1e-03,abs_tol=1e-03) for a,b in zip(*x))\"}",
+          "input_tokens": 158,
+          "output_tokens": 38,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(math.isclose(a,b,rel_tol=1e-03,abs_tol=1e-03) for a,b in zip(*x))\"}",
+          "input_tokens": 384,
+          "output_tokens": 38,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(math.isclose(a,b,rel_tol=1e-03,abs_tol=1e-03) for a,b in zip(*x))\"}",
+          "input_tokens": 610,
+          "output_tokens": 38,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            2
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            2
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "name": "f1",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 2.098,
+      "hidden": [
+        0.0,
+        0.26666666666666666
+      ],
+      "expected": [
+        0,
+        0.5333333333333333
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"statistics.harmonic_mean(x)/2\"}",
+          "input_tokens": 168,
+          "output_tokens": 12,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"statistics.harmonic_mean(x)/2\"}",
+          "input_tokens": 384,
+          "output_tokens": 12,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"statistics.harmonic_mean(x)/2\"}",
+          "input_tokens": 600,
+          "output_tokens": 12,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            0.3333333333333333
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            0.3333333333333333
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            0.3333333333333333
+          ]
+        }
+      ]
+    },
+    {
+      "name": "slope",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 2.14,
+      "hidden": [
+        2.0,
+        -1.5
+      ],
+      "expected": [
+        2.3,
+        -3.0
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"(x[-1]-x[0])/len(x)\"}",
+          "input_tokens": 181,
+          "output_tokens": 17,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"(x[-1]-x[0])/len(x)\"}",
+          "input_tokens": 402,
+          "output_tokens": 17,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"(x[-1]-x[0])/len(x)\"}",
+          "input_tokens": 623,
+          "output_tokens": 17,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            1.3333333333333333
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            1.3333333333333333
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            1.3333333333333333
+          ]
+        }
+      ]
+    },
+    {
+      "name": "auc",
+      "status": "Agent aborted.",
+      "first_pass": false,
+      "final_pass": false,
+      "public_pass": false,
+      "steps": 7,
+      "seconds": 1.842,
+      "hidden": [
+        8,
+        15
+      ],
+      "expected": [
+        4.0,
+        11.0
+      ],
+      "calls": [
+        {
+          "response": "{\"expression\":\"sum(x)\"}",
+          "input_tokens": 149,
+          "output_tokens": 8,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(x)\"}",
+          "input_tokens": 344,
+          "output_tokens": 8,
+          "reason": "stop"
+        },
+        {
+          "response": "{\"expression\":\"sum(x)\"}",
+          "input_tokens": 539,
+          "output_tokens": 8,
+          "reason": "stop"
+        }
+      ],
+      "checks": [
+        {
+          "passed": false,
+          "actual": [
+            6
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            6
+          ]
+        },
+        {
+          "passed": false,
+          "actual": [
+            6
+          ]
+        }
+      ]
+    }
+  ]
+}
