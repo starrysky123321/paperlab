@@ -18,7 +18,7 @@
 
 <br />
 
-<img src="eval/networkx_pilot/result.png" alt="NetworkX 论文复现示例：命令、计算结果与分级验收状态" width="100%" />
+<img src="docs/evidence/workbench-home.png" alt="Module Agent 工作台主页：今日科研日报、论文检索与复现入口（示例账号与演示数据）" width="100%" />
 
 </div>
 
