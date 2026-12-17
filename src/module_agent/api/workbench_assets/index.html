@@ -92,10 +92,11 @@
           <p id="agent-search-status" class="agent-status" role="status"></p><div id="agent-search-results" class="agent-list"></div>
         </section>
         <section id="react-panel" class="panel agent-panel" aria-labelledby="agent-react-title" hidden>
-          <div class="agent-panel-heading"><div><h2 id="agent-react-title">复现工作台</h2><p class="field-hint">设定目标，查看助手的思考、行动与观察。</p></div><button id="agent-cleanup" type="button" class="button small">清理工作区</button></div>
+          <div class="agent-panel-heading"><div><h2 id="agent-react-title">复现工作台</h2><p class="field-hint">设置复现目标，查看运行环境、命令输出和验证结果。</p></div><button id="agent-cleanup" type="button" class="button small">清理工作区</button></div>
           <form id="agent-react-form"><label for="agent-paper-title">论文标题</label><input id="agent-paper-title" required>
             <label for="agent-pdf-url">论文 PDF 链接（选填）</label><input id="agent-pdf-url" type="url" placeholder="https://...">
-            <label for="agent-repo-url">GitHub 仓库链接（选填，留空则由 Agent 自动创建空白工作区从零复现）</label><input id="agent-repo-url" type="url" placeholder="https://github.com/owner/repo">
+            <label for="agent-repo-url">GitHub 仓库链接（选填）</label><input id="agent-repo-url" type="url" placeholder="https://github.com/owner/repo">
+            <p class="field-hint">请确认仓库属于目标论文。未提供仓库或本地目录时，将从空白工作区开始，仅填写 PDF 链接不会自动获取源码。</p>
             <label for="agent-objective">复现目标（选填）</label><textarea id="agent-objective" rows="3"></textarea>
             <fieldset class="react-config"><legend>沙箱与运行配置</legend><div class="form-grid sandbox-config-grid">
               <div><label for="agent-sandbox">沙箱模式</label><select id="agent-sandbox"><option value="auto">auto</option><option value="docker">docker</option><option value="local">local</option></select></div>

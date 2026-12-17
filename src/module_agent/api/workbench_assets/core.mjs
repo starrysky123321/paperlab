@@ -60,6 +60,19 @@ export function paperIntegrityDisplay(paper) {
 }
 
 export function repositoryOriginNote(artifact) {
+  const audit = artifact?.discovery_audit;
+  if (audit?.assessment) {
+    const a = audit.assessment;
+    const owner = {official:"官方", author:"作者", third_party:"第三方", unknown:"归属未确认"}[a.ownership];
+    const kind = {implementation:"代码实现", supplementary_material:"配套材料", evaluation:"评测工具", api_client:"API 客户端", unknown:"内容未确认"}[a.implementation_type];
+    const fit = artifact.status === "reproduction_blocked" ? "未自动复现" : a.supports_requested_reproduction ? "支持当前任务，尚未验证执行结果" : "未确认能支持当前任务";
+    const action = audit.decision === "recommend" ? "推荐" : "不推荐";
+    return {label: `${action} · ${owner} · ${kind}`, note: [audit.assessed_repository, fit, audit.reason].filter(Boolean).join(" · ")};
+  }
+  if (audit) {
+    const label = {recommend: "Agent 推荐的官方实现", review: "待人工核实", incomplete: "仓库检索未完成"}[audit.decision];
+    return { label, note: audit.reason || "请查看检索记录和来源引文。" };
+  }
   const types = new Set((artifact?.evidence || []).map((item) => item.evidence_type));
   if (artifact?.origin === "official" && !types.has("implementation_url")) {
     return { label: "历史来源判定待复核", note: "旧版本可能仅因论文页面出现链接就标为官方；此处不沿用该结论，原始记录仍保留。" };
@@ -236,4 +249,24 @@ export class WorkbenchApi {
       body: { selected_paper_ids: ids.map(parseRunId), code_requirements: requirements || null },
     });
   }
+}
+
+// Task completion alone is never evidence of successful reproduction.
+export function reproductionStatus(trace) {
+  const memory = trace.working_memory_snapshot || {};
+  const verification = memory.verification || {};
+  if (trace.status !== "COMPLETED") {
+    return ({
+      RUNNING: "执行中", FAILED: "执行失败", CANCELLED: "已取消",
+      BUDGET_EXHAUSTED: "已达步数上限", ABORTED_ENV_FAULT: "运行环境不可用",
+    })[trace.status] || "状态未知";
+  }
+  if (verification.objective_verified === true) {
+    return memory.experiment?.level === "L3" ? "算法验证通过 · 未评测论文指标" : "指定目标验证通过";
+  }
+  return ({
+    repo_self_test_passed: "仓库自测通过 · 目标未验证",
+    caller_check_passed: "指定检查通过 · 目标未验证",
+    command_executed: "命令已执行 · 目标未验证",
+  })[verification.evidence_level] || "任务已结束 · 目标未验证";
 }

@@ -18,7 +18,7 @@ const labels = {
   waiting_for_code: "等待代码处理", failed: "失败", cancelled: "已取消", timed_out: "已超时",
   passed: "通过", partial: "检查有提醒", warning: "提醒", skipped: "已跳过", interrupted: "暂停等待",
   official: "官方仓库", author: "作者仓库", third_party: "第三方实现", unknown: "证据不足",
-  reproduction_plan: "复现方案", repository_ready: "仓库已获取", reproduction_planned: "复现方案已生成",
+  reproduction_plan: "复现方案", repository_ready: "仓库已获取", reproduction_blocked: "复现受阻", reproduction_planned: "复现方案已生成",
   open_source: "有开源许可证", source_available: "代码公开", not_found: "未找到代码",
   static: "静态检查", sandbox: "沙箱验证", success: "成功",
   timeout: "超时", error: "错误", empty: "无结果", empty_result: "无结果", rate_limited: "被限流", circuit_open: "来源暂时熔断",
@@ -232,7 +232,7 @@ function dateLabel(value) {
 function badge(value, text = labels[value] || value) {
   const color = ["completed", "passed", "success", "official", "open_source"].includes(value) ? "green"
     : ["failed", "cancelled"].includes(value) ? "red"
-    : ["warning", "partial", "skipped", "unknown", "timed_out", "reproduction_planned"].includes(value) ? "amber" : "blue";
+    : ["warning", "partial", "skipped", "unknown", "timed_out", "reproduction_blocked", "reproduction_planned"].includes(value) ? "amber" : "blue";
   return `<span class="badge ${color}">${e(text)}</span>`;
 }
 
@@ -600,6 +600,7 @@ function renderResults() {
     const evidence = evidenceSummary(artifact, report);
     const outcome = artifactOutcome(artifact, report);
     const originNote = repositoryOriginNote(artifact);
+    const blocked = artifact.status === "reproduction_blocked";
     const notes = chineseWarnings(artifact.warnings || [], artifact.reproduction_plan?.warnings || [], report?.warnings || [], [artifact.error, report?.error]);
     const mismatch = notes.find((note) => note.text.includes("候选结构与论文不一致"));
     const reportLabel = report?.checks?.every((check) => check.kind === "reproduction_plan") ? "方案检查" : labels[report?.mode] || "验证检查";
@@ -608,14 +609,16 @@ function renderResults() {
       <div class="paper-tags">${badge(artifact.status)}<span class="badge ${outcome.color}">${e(outcome.label)}</span></div>
       <div class="result-guidance"><p>${e(outcome.next)}</p>${mismatch ? `<p class="error-text">${e(mismatch.text)}</p>` : ""}</div>
       ${artifact.repository_url ? `<p class="artifact-repo">${link(artifact.repository_url, artifact.repository_url)}</p>` : ""}
-      <p class="report-boundary">${report?.mode === "static" ? "本次为静态检查，没有执行论文代码，尚未验证论文指标。" : report?.code_executed ? "本次执行了验证命令，尚无论文指标对照。" : "尚无论文代码执行记录或论文指标对照。"}</p>
+      ${blocked && !artifact.repository_url && artifact.best_candidate_url ? `<p class="artifact-repo">参考材料 · ${link(artifact.best_candidate_url, artifact.best_candidate_url)}</p>` : ""}
+      ${blocked && originNote ? `<p class="artifact-meta">${e(originNote.label)}</p>` : ""}
+      <p class="report-boundary">${blocked ? "未拉取仓库，未执行静态检查或沙箱验证。" : report?.mode === "static" ? "本次为静态检查，没有执行论文代码，尚未验证论文指标。" : report?.code_executed ? "本次执行了验证命令，尚无论文指标对照。" : "尚无论文代码执行记录或论文指标对照。"}</p>
       <details><summary class="details-label">代码来源与证据</summary>
-      <p class="artifact-meta">来源判定：${e(originNote?.label || labels[artifact.origin] || artifact.origin)} · 规则匹配分 ${Math.round(artifact.confidence * 100)}/100（不代表正确率）</p>
+      <p class="artifact-meta">来源判定：${e(originNote?.label || labels[artifact.origin] || artifact.origin)}${artifact.discovery_audit ? "" : ` · 规则匹配分 ${Math.round(artifact.confidence * 100)}/100（不代表正确率）`}</p>
       ${originNote ? `<p class="field-hint">${e(originNote.note)}</p>` : ""}
       <p class="artifact-meta">代码版本 <code>${e(artifact.commit_sha || "未获取")}</code> · 许可证 ${e(artifact.license_spdx || "未识别")}</p>
       ${artifact.local_path ? `<p class="artifact-meta">服务端工作区：${e(artifact.local_path)}</p>` : ""}
-      ${artifact.evidence?.length ? `<ul class="artifact-evidence">${artifact.evidence.map((item) => `<li>${localized(item.description, evidenceNames[item.evidence_type] || "此条为仓库匹配证据，可展开查看原文。")} ${item.source_url ? link(item.source_url, "来源") : ""}</li>`).join("")}</ul>` : ""}
-      ${artifact.llm_metrics?.length ? `<details class="paper-details"><summary>代码阶段模型调用 · ${artifact.llm_metrics.length} 次</summary>${artifact.llm_metrics.map((metric) => `<p>${e(({reproduction_planning:"复现规划",reproduction_implementation:"候选代码生成"})[metric.stage] || metric.stage)} · ${e(metric.model)} · ${e(({success:"成功",failed:"失败",timeout:"已超时",cancelled:"已取消"})[metric.outcome] || metric.outcome)}<br>耗时 ${formatDuration(metric.duration_ms)} · Token：${e(metric.total_tokens ?? "服务商未返回")}</p>`).join("")}</details>` : ""}
+      ${artifact.evidence?.length ? `<ul class="artifact-evidence">${artifact.evidence.map((item) => `<li>${item.evidence_type === "source_quote" ? e(item.description) : localized(item.description, evidenceNames[item.evidence_type] || "此条为仓库匹配证据，可展开查看原文。")} ${item.source_url ? link(item.source_url, "来源") : ""}</li>`).join("")}</ul>` : ""}
+      ${artifact.llm_metrics?.length ? `<details class="paper-details"><summary>代码阶段模型调用 · ${artifact.llm_metrics.length} 次</summary>${artifact.llm_metrics.map((metric) => `<p>${e(({repository_discovery:"仓库检索",reproduction_planning:"复现规划",reproduction_implementation:"候选代码生成"})[metric.stage] || metric.stage)} · ${e(metric.model)} · ${e(({success:"成功",failed:"失败",timeout:"已超时",cancelled:"已取消"})[metric.outcome] || metric.outcome)}<br>耗时 ${formatDuration(metric.duration_ms)} · Token：${e(metric.total_tokens ?? "服务商未返回")}</p>`).join("")}</details>` : ""}
       <div class="evidence-matrix">${[
         ["已获取并固定代码版本", evidence.repository], ["已生成候选实现", evidence.candidate],
         ["静态检查整体通过", evidence.staticPassed], ["验证阶段实际执行代码", evidence.codeExecuted],
@@ -623,7 +626,7 @@ function renderResults() {
       </details>
       ${artifact.reproduction_plan ? `<details><summary class="details-label">复现计划与待确认问题</summary>${renderPlan(artifact.reproduction_plan)}</details>` : ""}
       ${artifact.repository_analysis ? `<details><summary class="details-label">依赖、入口与算法模块</summary>${renderAnalysis(artifact.repository_analysis)}</details>` : ""}
-      ${report ? `<p class="report-summary">${e(reportLabel)}：${report.checks.filter((check) => check.status === "passed").length} 项通过${report.checks.some((check) => check.status === "warning") ? `，${report.checks.filter((check) => check.status === "warning").length} 项提醒` : ""}${report.checks.some((check) => check.status === "failed") ? `，${report.checks.filter((check) => check.status === "failed").length} 项失败` : ""}</p><details><summary class="details-label">检查明细</summary><table class="checks"><thead><tr><th scope="col">检查项</th><th scope="col">状态</th><th scope="col">说明</th></tr></thead><tbody>${report.checks.map((check) => `<tr><td>${e(checkNames[check.kind] || check.kind)}</td><td>${badge(check.status)}</td><td>${localized(check.summary, `此项检查${labels[check.status] || "已返回结果"}，可展开查看原始说明。`)}${check.command ? `<pre class="code-block">${e(check.command)}\n退出码：${e(check.exit_code ?? "未返回")}</pre>` : ""}</td></tr>`).join("")}</tbody></table></details>` : '<p class="artifact-meta">尚无验证报告。</p>'}
+      ${blocked ? "" : report ? `<p class="report-summary">${e(reportLabel)}：${report.checks.filter((check) => check.status === "passed").length} 项通过${report.checks.some((check) => check.status === "warning") ? `，${report.checks.filter((check) => check.status === "warning").length} 项提醒` : ""}${report.checks.some((check) => check.status === "failed") ? `，${report.checks.filter((check) => check.status === "failed").length} 项失败` : ""}</p><details><summary class="details-label">检查明细</summary><table class="checks"><thead><tr><th scope="col">检查项</th><th scope="col">状态</th><th scope="col">说明</th></tr></thead><tbody>${report.checks.map((check) => `<tr><td>${e(checkNames[check.kind] || check.kind)}</td><td>${badge(check.status)}</td><td>${localized(check.summary, `此项检查${labels[check.status] || "已返回结果"}，可展开查看原始说明。`)}${check.command ? `<pre class="code-block">${e(check.command)}\n退出码：${e(check.exit_code ?? "未返回")}</pre>` : ""}</td></tr>`).join("")}</tbody></table></details>` : '<p class="artifact-meta">尚无验证报告。</p>'}
       ${notes.length ? `<details class="artifact-warnings"><summary class="details-label">注意事项（${notes.length}）</summary>${warningItems(notes)}</details>` : ""}
       ${originalText({ artifact, validation_report: report || null }, "技术详情（原始数据）")}
     </article>`;

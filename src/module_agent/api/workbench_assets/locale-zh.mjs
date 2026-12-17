@@ -95,6 +95,10 @@ export function chineseWarnings(...groups) {
 
 /** User-facing outcome, not a mutation of the stored validation status. */
 export function artifactOutcome(artifact, report) {
+  if (artifact.status === "reproduction_blocked") {
+    return { label: artifact.repository_url ? "已找到实现，未执行" : "仅供参考，未执行",
+      color: "amber", next: artifact.reproduction_blocker || "请先核对复现条件。" };
+  }
   if (artifact.status === "failed" || report?.status === "failed") return { label: "处理或检查失败", color: "red", next: "查看检查明细和提醒，排除问题后再继续。" };
   if (artifact.status === "reproduction_planned") {
     const plan = artifact.reproduction_plan;

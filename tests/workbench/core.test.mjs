@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  ApiError, WorkbenchApi, buildResourcePolicy, buildSearchRequest, evidenceSummary,
+  ApiError, WorkbenchApi, reproductionStatus, buildResourcePolicy, buildSearchRequest, evidenceSummary,
   escapeHtml, parseRunId, safeUrl,
   workflowProgress, elapsedTime, paperIntegrityDisplay, repositoryOriginNote,
 } from "../../src/module_agent/api/workbench_assets/core.mjs";
@@ -264,4 +264,47 @@ test("elapsed time uses recorded timestamps and freezes at completion", () => {
   assert.equal(elapsedTime(start, finish, Date.parse("2026-11-02T02:00:00Z")), "03:22");
   assert.equal(elapsedTime(start, null, Date.parse(finish)), "03:22");
   assert.equal(elapsedTime(null, null), "—");
+});
+
+test("Agent recommendations display the recorded attribution instead of a legacy score", () => {
+  const note = repositoryOriginNote({origin:"official", discovery_audit:{decision:"recommend",reason:"实验室发布的实现"}});
+  assert.equal(note.label, "Agent 推荐的官方实现");
+  assert.equal(note.note, "实验室发布的实现");
+});
+
+test("Official supporting material is separate from task suitability", () => {
+  const note = repositoryOriginNote({discovery_audit:{
+    decision:"review", assessed_repository:"org/paper", reason:"缺少模型代码",
+    assessment:{ownership:"official",implementation_type:"supplementary_material",supports_requested_reproduction:false}
+  }});
+  assert.equal(note.label,"不推荐 · 官方 · 配套材料");
+  assert.match(note.note,/org\/paper.*缺少模型代码/);
+});
+
+test("blocked reproduction keeps an official recommendation without claiming a checkout", () => {
+  const artifact = {
+    status:"reproduction_blocked", repository_url:"https://github.com/org/repo",
+    reproduction_blocker:"需要额外权重", discovery_audit:{
+      decision:"recommend", assessed_repository:"org/repo",
+      assessment:{ownership:"official",implementation_type:"implementation",supports_requested_reproduction:false}
+    }
+  };
+  assert.match(repositoryOriginNote(artifact).label,/推荐 · 官方 · 代码实现/);
+  assert.equal(artifactOutcome(artifact).label,"已找到实现，未执行");
+  assert.equal(artifactOutcome(artifact).next,"需要额外权重");
+  assert.equal(evidenceSummary(artifact).repository,false);
+  assert.equal(artifactOutcome({...artifact,repository_url:null}).label,"仅供参考，未执行");
+});
+
+test("a completed task preserves the scope of the available evidence", () => {
+  const status = (verification, experiment) => reproductionStatus({
+    status: "COMPLETED", working_memory_snapshot: { verification, experiment },
+  });
+  assert.match(status(), /目标未验证/);
+  assert.match(status({ evidence_level: "command_executed" }), /命令已执行 · 目标未验证/);
+  assert.match(status({ verified: true, evidence_level: "repo_self_test_passed" }), /自测通过 · 目标未验证/);
+  assert.match(status({ objective_verified: true }, { level: "L3" }), /未评测论文指标/);
+  assert.equal(reproductionStatus({ status: "FAILED", working_memory_snapshot: {
+    verification: { objective_verified: true },
+  }}), "执行失败");
 });

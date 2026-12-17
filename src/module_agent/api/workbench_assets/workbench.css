@@ -530,3 +530,6 @@ input::placeholder, textarea::placeholder { color: #94a3b8; }
 #digest-settings-dialog .digest-settings-check input { width: auto; }
 #digest-settings-dialog .dialog-footer { flex-wrap: wrap; }
 
+.agent-trace .agent-log { margin: 16px 18px; }
+.agent-trace .agent-log > summary { color: #4338ca; cursor: pointer; }
+.agent-trace .agent-result { max-height: 20rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }

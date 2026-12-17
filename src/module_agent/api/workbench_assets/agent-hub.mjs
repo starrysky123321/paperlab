@@ -1,4 +1,4 @@
-import { WorkbenchApi, escapeHtml as e, safeUrl } from "./core.mjs";
+import { WorkbenchApi, escapeHtml as e, safeUrl, reproductionStatus } from "./core.mjs";
 import { addTopicOptions, fillResearchProfile, readResearchProfile } from "./profile-fields.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -112,10 +112,41 @@ async function loadTools() {
 }
 function renderTraces() {
   $("agent-stop").hidden = !traces.some((trace) => trace.status === "RUNNING");
-  const openIds = new Set([...$("agent-traces").querySelectorAll("details[open]")].map((node) => node.dataset.traceId));
+  const expandedLogs = new Set([...$("agent-traces").querySelectorAll(".agent-log[open]")].map((node) => node.parentElement.dataset.traceId));
+  const openIds = new Set([...$("agent-traces").querySelectorAll("details.agent-trace[open]")].map((node) => node.dataset.traceId));
   $("agent-traces").innerHTML = traces.map((trace) => {
     const memory = trace.working_memory_snapshot || {};
-    return `<details class="agent-card agent-trace" data-trace-id="${e(trace.trace_id)}" ${openIds.has(trace.trace_id) || trace.status === "RUNNING" ? "open" : ""}><summary>${e(trace.paper_title)} · ${e(trace.status)} · ${e(trace.steps_taken)} 步</summary><p>${e(trace.created_at)}<br>${e(trace.final_summary || "")}</p>${trace.status === "RUNNING" ? `<button type="button" class="button small react-stop" data-cancel-trace="${e(trace.trace_id)}">停止复现</button>` : ""}<p><strong>固定事实 pinned_facts</strong></p><div class="agent-chips">${chips(memory.pinned_facts || [])}</div><p><strong>压缩摘要 compressed_summary</strong></p><pre>${e(memory.compressed_summary || "暂无")}</pre><p><strong>最近步骤（短期工作记忆）</strong></p>${(memory.recent_steps || []).map((step) => `<div class="agent-step"><strong>Step ${e(step.step)}</strong><p>Thought：${e(step.thought)}</p><p>Action：${e(step.action_name || "无")}</p><pre>${e(JSON.stringify(step.action_args || {}, null, 2))}</pre><p>Observation：${e(step.observation)}</p></div>`).join("") || '<p>暂无最近步骤。</p>'}</details>`;
+    const last = memory.last_execution;
+    const env = memory.environment;
+    const experiment = memory.experiment;
+    const running = trace.status === "RUNNING";
+    const summary = trace.status === "COMPLETED" && trace.final_summary?.startsWith("Unverified completion (")
+      ? "本次没有独立验证复现目标。请结合下方执行记录和实验产物判断结果。"
+      : trace.final_summary;
+    const details = (memory.recent_steps || []).map((step) => `
+      <div class="agent-step">
+        <strong>第 ${e(step.step)} 步 · ${e(step.action_name || "无")}</strong>
+        <pre>${e(JSON.stringify(step.action_args || {}, null, 2))}</pre>
+        <p>${e(step.observation || "")}</p>
+      </div>`).join("");
+    return `<details class="agent-card agent-trace" data-trace-id="${e(trace.trace_id)}" ${openIds.has(trace.trace_id) || running ? "open" : ""}>
+      <summary>${e(trace.paper_title)} · ${e(reproductionStatus(trace))} · ${e(trace.steps_taken)} 步</summary>
+      <p>${e(new Date(trace.created_at).toLocaleString("zh-CN"))}</p>
+      ${running ? `<button type="button" class="button small react-stop" data-cancel-trace="${e(trace.trace_id)}">停止复现</button>` : ""}
+      ${env ? `<p><strong>运行环境</strong>　Python ${e(env.python_version)} · ${e(env.cpu_limit)} CPU · ${e(env.memory_limit_mb)} MiB</p>
+        <div class="agent-chips">${chips(env.packages || [])}</div>` : ""}
+      ${last ? `<p><strong>最近执行</strong>　第 ${e(last.step)} 步 · 退出码 ${e(last.exit_code)}</p>
+        <pre class="agent-result">${e(last.command)}
+${e(last.output)}</pre>` : ""}
+      ${experiment?.case_count ? `<p><strong>独立验收</strong>　${e(experiment.matches)} / ${e(experiment.case_count)} 组匹配</p>` : ""}
+      ${experiment?.reason ? `<p>验收未通过 · ${e(experiment.reason)}</p>` : ""}
+      ${summary ? `<p>${e(summary)}</p>` : ""}
+      <details class="agent-log" ${expandedLogs.has(trace.trace_id) ? "open" : ""}><summary>查看执行记录与工作记忆</summary>
+        <p>固定事实</p><div class="agent-chips">${chips(memory.pinned_facts || [])}</div>
+        <p>压缩摘要</p><pre>${e(memory.compressed_summary || "暂无")}</pre>
+        ${details || "<p>暂无最近步骤。</p>"}
+      </details>
+    </details>`;
   }).join("") || '<p class="field-hint">暂无轨迹。</p>';
 }
 function updateTrace(trace) {
@@ -132,7 +163,7 @@ function schedulePoll(id) {
       const trace = await api.request(`/v1/react/traces/${encodeURIComponent(id)}`);
       if (cancelling.has(id)) return;
       updateTrace(trace);
-      status("agent-react-status", trace.status === "RUNNING" ? "复现进行中…" : `复现已结束：${trace.status}`);
+      status("agent-react-status", trace.status === "RUNNING" ? "复现进行中…" : `复现已结束 · ${reproductionStatus(trace)}`);
     } catch (error) {
       if (cancelling.has(id)) return;
       status("agent-react-status", `轨迹更新失败，将重试：${error.message}`, true);
@@ -146,7 +177,7 @@ async function cancelTrace(id) {
   try {
     const trace = await api.request(`/v1/react/traces/${encodeURIComponent(id)}/cancel`, { method: "POST" });
     updateTrace(trace);
-    status("agent-react-status", `复现已结束：${trace.status}`);
+    status("agent-react-status", `复现已结束 · ${reproductionStatus(trace)}`);
   } catch (error) {
     cancelling.delete(id); schedulePoll(id); throw error;
   }
@@ -340,7 +371,7 @@ $("agent-react-form").addEventListener("submit", (event) => { event.preventDefau
   } finally { button.disabled = false; }
 }); });
 
-function switchAgentTab(name) {
+function switchAgentTab(name, closeSidebar = true) {
   $("agent-hub").hidden = false;
   $("create-view").hidden = true;
   $("run-view").hidden = true;
@@ -353,17 +384,22 @@ function switchAgentTab(name) {
     if (active) $(id).setAttribute("aria-current", "page");
     else $(id).removeAttribute("aria-current");
   }
-  if (document.body.classList.contains("sidebar-open")) $("menu-toggle").click();
+  if (closeSidebar && document.body.classList.contains("sidebar-open")) $("menu-toggle").click();
 }
-for (const name of ["digest", "search", "react"]) $(`nav-${name}`).addEventListener("click", () => {
-  switchAgentTab(name);
+let activeTab = "digest";
+function openAgentTab(name, closeSidebar = true) {
+  activeTab = name;
+  switchAgentTab(name, closeSidebar);
   if (!currentUser) return;
   if (name === "digest") run("agent-digest-status", () => loadDigests());
   else if (name === "react") {
     run("agent-tools", () => loadTools());
     run("agent-react-status", () => loadTraces());
   }
-});
+}
+for (const name of ["digest", "search", "react"]) {
+  $(`nav-${name}`).addEventListener("click", () => openAgentTab(name));
+}
 $("account-action").addEventListener("click", () => {
   localStorage.removeItem(tokenKey);
   window.location.replace("/login");
@@ -377,7 +413,7 @@ function finishOnboarding(skip) {
       if (!skip && !profile.research_topics.length) throw new Error("请填写至少一个兴趣方向。");
       currentUser = await api.request("/v1/auth/onboarding", { method: "POST", body: skip ? { skip: true } : profile });
       $("onboarding-dialog").close();
-      if (!skip) switchAgentTab("digest");
+      if (!skip) openAgentTab("digest");
     } finally { buttons.forEach((button) => { button.disabled = false; }); }
   });
 }
@@ -393,8 +429,7 @@ if (!api.token) {
     api.prefix = (await response.json()).api_prefix.replace(/\/$/, "");
     currentUser = await api.request("/v1/auth/me");
     $("account-status").textContent = currentUser.display_name || currentUser.username;
-    switchAgentTab("digest");
-    run("agent-digest-status", loadDigests);
+    openAgentTab(activeTab, false);
     if (!currentUser.onboarding_completed) {
       fillResearchProfile(onboardingForm, currentUser.research_profile);
       $("onboarding-dialog").showModal();
