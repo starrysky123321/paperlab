@@ -105,8 +105,10 @@ def preference_signals(feedback: list[PaperFeedbackRecord], now: datetime) -> di
     for event in feedback:
         age = max(0, (now - aware(event.created_at)).days)
         weight = weights[event.action] * 0.5 ** (age / 30)
-        for term in set(event.keywords) | (set() if event.action == FeedbackAction.SEARCHED else {event.title}):
-            normalized = normalize_title(term)
+        terms = list(event.keywords)
+        if event.action != FeedbackAction.SEARCHED:
+            terms.append(event.title)
+        for normalized in dict.fromkeys(map(normalize_title, terms)):
             if len(normalized) >= 3:
                 signals[normalized] = signals.get(normalized, 0.0) + weight
     return signals

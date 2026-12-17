@@ -20,7 +20,7 @@ from module_agent.literature.domain.query import LiteratureQueryPlanner
 from module_agent.literature.domain.ranking import PaperRelevanceScorer
 from module_agent.literature.domain.search import PaperSearchResult, SearchRequest
 from module_agent.memory.application.service import MemoryService
-from module_agent.memory.domain.long_term import FeedbackAction, UserResearchProfile
+from module_agent.memory.domain.long_term import FeedbackAction, PaperFeedbackRecord, UserResearchProfile
 from module_agent.venue_catalog.application.quality import VenueQualityService
 
 
@@ -98,6 +98,28 @@ def _markdown(report: ResearchDigestReport) -> str:
     return "\n".join(lines)
 
 
+def _dismissed_ids(feedback: list[PaperFeedbackRecord]) -> set[str]:
+    return {event.paper_source_id.casefold() for event in feedback if event.action == FeedbackAction.DISMISSED}
+
+
+def _is_dismissed(keys: set[str], dismissed: set[str]) -> bool:
+    return any(
+        key.split(":", 1)[1].casefold() in dismissed
+        for key in keys if key.startswith(("id:", "doi:"))
+    )
+
+
+def _visible_report(report: ResearchDigestReport, dismissed: set[str]) -> ResearchDigestReport:
+    if not dismissed:
+        return report
+    items = [item for item in report.items if not _is_dismissed(paper_keys(item), dismissed)]
+    if len(items) == len(report.items):
+        return report
+    visible = report.model_copy(update={"items": items})
+    visible.markdown_summary = _markdown(visible)
+    return visible
+
+
 class ResearchDigestService:
     def __init__(
         self, memory_service: MemoryService, fetcher: PaperFeedFetcher, repository: DigestRepository,
@@ -131,14 +153,14 @@ class ResearchDigestService:
         day = now.astimezone(ZoneInfo(profile.timezone)).date().isoformat()
         existing = await self.repository.get_for_day(user_id, day)
         if existing and not refresh:
-            return existing
+            return _visible_report(existing, _dismissed_ids(await self.memory_service.repository.list_feedback(user_id)))
         history = await self.repository.list_by_user(user_id, limit=30)
         shown = set().union(*(
             paper_keys(item) for report in history if report.digest_date != day for item in report.items
         ))
         feedback = await self.memory_service.repository.list_feedback(user_id)
         signals = preference_signals(feedback, now) if profile.personalization_enabled else {}
-        dismissed = {event.paper_source_id.casefold() for event in feedback if event.action == FeedbackAction.DISMISSED}
+        dismissed = _dismissed_ids(feedback)
         semaphore = asyncio.Semaphore(3)
 
         async def recall(topic: str) -> tuple[list[str], list[DigestPaperCandidate], bool]:
@@ -169,12 +191,11 @@ class ResearchDigestService:
 
         def eligible(key: str) -> bool:
             paper = papers[key]
-            identifiers = {value.split(":", 1)[1] for value in keys[key] if not value.startswith("title:")}
             title_fact = title_integrity(paper.title, paper.source)
             text = normalize_title(f"{paper.title} {paper.abstract}")
             return (
                 not keys[key].intersection(shown)
-                and not identifiers.intersection(dismissed)
+                and not _is_dismissed(keys[key], dismissed)
                 and not paper.withdrawn and not (title_fact and title_fact.blocked)
                 and timedelta(days=-1) <= now - aware(paper.published_at) <= timedelta(days=8)
                 and bool(paper.abstract.strip() and paper.authors)
@@ -237,7 +258,7 @@ class ResearchDigestService:
         if latest_profile != profile:
             raise ValueError("生成期间研究画像已更新，请重新生成日报")
         if not refresh and (current := await self.repository.get_for_day(user_id, day)):
-            return current
+            return _visible_report(current, _dismissed_ids(await self.memory_service.repository.list_feedback(user_id)))
         report = ResearchDigestReport(
             digest_id=existing.digest_id if existing else str(uuid5(NAMESPACE_URL, f"module-agent:digest:{user_id}:{day}")),
             user_id=user_id, digest_date=day, topics_queried=profile.research_topics, total_fetched=len(papers),
@@ -286,6 +307,10 @@ class ResearchDigestService:
             )
             scored = {result.source_id: result.score for result in assessment.assessments}
         ranked = []
+        # Topic relevance is already scored above. Repeated clicks on the subscription
+        # itself would otherwise consume the entire bounded preference bonus.
+        topic_terms = {normalize_title(term) for term in (topic, *TOPIC_ALIASES.get(topic.casefold(), ()))}
+        specific_signals = {term: weight for term, weight in signals.items() if term not in topic_terms}
         current_tokens = set(normalize_title(profile.current_research).split())
         for paper in candidates:
             text = normalize_title(f"{paper.title} {paper.abstract}")
@@ -294,7 +319,7 @@ class ResearchDigestService:
             if relevance < 0.62:
                 continue
             preferences = sorted(
-                (term for term in signals if matches(term, text)), key=signals.__getitem__, reverse=True,
+                (term for term in specific_signals if matches(term, text)), key=specific_signals.__getitem__, reverse=True,
             )
             affinity = min(0.8, max(-0.15, 0.12 * sum(signals[term] for term in preferences[:8])))
             current_match = len(current_tokens.intersection(text.split())) / max(1, len(current_tokens))
@@ -353,12 +378,8 @@ class ResearchDigestService:
     async def list_reports(self, user_id: str, limit: int) -> list[ResearchDigestReport]:
         reports = await self.repository.list_by_user(user_id, limit)
         feedback = await self.memory_service.repository.list_feedback(user_id)
-        dismissed = {event.paper_source_id for event in feedback if event.action == FeedbackAction.DISMISSED}
-        if dismissed:
-            for report in reports:
-                report.items = [item for item in report.items if item.arxiv_id not in dismissed]
-                report.markdown_summary = _markdown(report)
-        return reports
+        dismissed = _dismissed_ids(feedback)
+        return [_visible_report(report, dismissed) for report in reports]
 
     async def select_paper_for_reproduction(self, digest_id: str, user_id: str, arxiv_id: str) -> DigestItem:
         await self.memory_service.repository.get_profile(user_id, for_update=True)

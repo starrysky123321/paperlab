@@ -256,3 +256,70 @@ def test_saved_digest_settings_limit_and_require_code():
         assert {item.arxiv_id for item in report.items} == {"plain", "code1", "code2"}
 
     asyncio.run(run())
+
+
+def test_repeated_topic_feedback_keeps_specific_preferences_informative():
+    async def run():
+        memory = MemoryService(InMemoryMemoryRepository())
+        await memory.update_profile("reader", research_topics=["RAG"])
+        now = datetime.now(timezone.utc)
+
+        class Feed:
+            async def fetch_recent(self, queries, max_results=25):
+                return [
+                    DigestPaperCandidate(
+                        arxiv_id=key, title=title, authors=["Researcher"], categories=[],
+                        abstract="We evaluate RAG against baselines on three datasets.",
+                        published_at=now,
+                    )
+                    for key, title in [("a", "RAG with lexical search"), ("b", "RAG with graph retrieval")]
+                ]
+
+        service = ResearchDigestService(memory, Feed(), InMemoryDigestRepository())
+        for i in range(5):
+            await memory.record_feedback(
+                "reader", str(i), f"Past study {i}", FeedbackAction.LIKED, ["RAG", "graph retrieval"]
+            )
+        report = await service.generate_digest("reader")
+        assert report.items[0].arxiv_id == "b"
+        assert report.items[0].relevance_score > report.items[1].relevance_score
+
+    asyncio.run(run())
+
+
+def test_cached_digest_hides_dismissed_alias_in_items_and_markdown():
+    async def run():
+        memory = MemoryService(InMemoryMemoryRepository())
+        await memory.update_profile("reader", research_topics=["RAG"])
+
+        class Feed:
+            async def fetch_recent(self, queries, max_results=25):
+                return [DigestPaperCandidate(
+                    arxiv_id="2612.00001", doi="10.1234/example", title="RAG with lexical search",
+                    abstract="We evaluate RAG against baselines on three datasets.",
+                    authors=["Researcher"], categories=[], published_at=datetime.now(timezone.utc),
+                )]
+
+        service = ResearchDigestService(memory, Feed(), InMemoryDigestRepository())
+        original = await service.generate_digest("reader")
+        title = original.items[0].title
+        await memory.record_feedback("reader", "10.1234/EXAMPLE", title, FeedbackAction.DISMISSED)
+        for report in [await service.generate_digest("reader"), *(await service.list_reports("reader", 1))]:
+            assert report.items == []
+            assert title not in report.markdown_summary
+        await memory.clear_feedback("reader")
+        assert (await service.generate_digest("reader")).items[0].title == title
+
+    asyncio.run(run())
+
+
+def test_preference_signal_counts_a_normalized_term_once_per_event():
+    from module_agent.digest.application.ranking import preference_signals
+    from module_agent.memory.domain.long_term import PaperFeedbackRecord
+
+    now = datetime.now(timezone.utc)
+    event = PaperFeedbackRecord(
+        user_id="reader", paper_source_id="paper", title="Graph Retrieval",
+        action=FeedbackAction.LIKED, keywords=["graph retrieval", "GRAPH RETRIEVAL"], created_at=now,
+    )
+    assert preference_signals([event], now) == {"graph retrieval": 1.5}
