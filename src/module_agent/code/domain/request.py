@@ -22,11 +22,9 @@ AuthorName = Annotated[
 ExternalUrl = Annotated[str, StringConstraints(max_length=2048)]
 
 
-class CodePaperInput(BaseModel):
-    """Code Agent 处理一篇已选论文所需的稳定输入。"""
+class PaperMetadata(BaseModel):
+    """预览与正式任务共用的论文元数据。"""
 
-    # 数据库中的论文主键，用于关联产物。
-    paper_id: Annotated[int, Field(gt=0)]
     # 论文来自哪个检索平台。
     source: NonEmptyText
     # 论文在检索平台中的唯一标识。
@@ -41,8 +39,6 @@ class CodePaperInput(BaseModel):
     abstract: Annotated[str, StringConstraints(max_length=100_000)] | None = None
     # 论文落地页，用于寻找直接代码链接。
     landing_page_url: ExternalUrl | None = None
-    # Literature Agent 提取的方法画像。
-    method_profile: PaperMethodProfile | None = None
     # 论文 PDF 地址，用于从正文提取代码仓库链接。
     pdf_url: ExternalUrl | None = None
     # 论文补充材料地址，用于发现额外的官方代码链接。
@@ -56,6 +52,15 @@ class CodePaperInput(BaseModel):
     def empty_link_is_missing(cls, value: object) -> object:
         """来源的空链接视为未提供，不发起无意义下载。"""
         return value.strip() or None if isinstance(value, str) else value
+
+
+class CodePaperInput(PaperMetadata):
+    """Code Agent 处理一篇已选论文所需的稳定输入。"""
+
+    # 数据库中的论文主键，用于关联产物。
+    paper_id: Annotated[int, Field(gt=0)]
+    # Literature Agent 提取的方法画像。
+    method_profile: PaperMethodProfile | None = None
 
 
 class CodeAgentRequest(BaseModel):

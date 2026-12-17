@@ -41,6 +41,8 @@ def test_preview_requires_account_and_only_recommends_usable_match(trusted, bloc
         assert client.post("/code/discover", json=body).status_code == 401
         agent.discover_repository.assert_not_called()
         app.dependency_overrides[current_user] = lambda: object()
+        for invalid in ({"paper_id": 2}, {"method_profile": {}}):
+            assert client.post("/code/discover", json=body | invalid).status_code == 422
         response = client.post("/code/discover", json=body)
         assert response.status_code == 200
         assert response.json() == {

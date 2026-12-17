@@ -29,3 +29,4 @@ workspaces/
 /VALIDATION_AGENT_PLAN.md
 /observability/alertmanager.local.yml
 /backups/
+/HANDOFF.md
