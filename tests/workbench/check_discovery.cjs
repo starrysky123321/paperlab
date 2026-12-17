@@ -20,6 +20,11 @@ async function check(page) {
     let json = [];
     if (path.endsWith("/auth/me")) {
       json = { id: "demo", username: "demo", onboarding_completed: true };
+    } else if (path.endsWith("/digest/users/demo")) {
+      json = [{ user_id: "demo", digest_id: "day", topics_queried: ["matching"],
+        items: [{ topic: "matching", arxiv_id: "paper", title: "Levenshtein edit distance" }] }];
+    } else if (path.endsWith("/digest/day/select")) {
+      json = { selected_for_repro: true };
     } else if (path.endsWith("/literature/search")) {
       json = {
         candidates: [{ title: "Noise" }],
@@ -75,6 +80,20 @@ async function check(page) {
   await page.click("#agent-react-form button[type=submit]");
   await page.getByText(/指定检查通过 · 目标未验证/).waitFor();
   assert.equal(started.acceptance_command, "python -m unittest discover -s tests -p test_path6.py");
+  assert.equal(started.selected_source_id, undefined);
+  await page.click("#nav-digest");
+  const selected = page.waitForResponse(response => response.url().endsWith("/digest/day/select"));
+  await page.click("[data-agent-select]");
+  await selected;
+  assert.equal(await page.inputValue("#agent-test-file"), "");
+  await page.selectOption("#agent-protocol", "levenshtein-distance-v1");
+  await page.fill("#agent-repo-url", manual);
+  const submitted = page.waitForResponse(response => response.url().endsWith("/react/reproduce"));
+  await page.click("#agent-react-form button[type=submit]");
+  await submitted;
+  assert.equal(started.selected_source_id, "paper");
+  assert.equal(started.experiment_protocol, "levenshtein-distance-v1");
+  assert.equal(started.acceptance_command, null);
   assert.deepEqual(errors, []);
   console.log("Passed search, abstention, blank guard, recommendation and stale response checks");
 }

@@ -111,6 +111,9 @@
               <div><label for="agent-max-steps">最大步数</label><input id="agent-max-steps" type="number" min="1" max="25" value="10" required></div>
             </div></fieldset>
             <details class="agent-advanced"><summary>可选：指定示例验收范围</summary>
+              <label for="agent-protocol">独立验收协议</label>
+              <select id="agent-protocol"><option value="">默认验收</option><option value="levenshtein-distance-v1">Levenshtein 编辑距离 · 32 组盲测</option></select>
+              <p class="field-hint">编辑距离协议仅验证算法，要求受管断网 Docker 和包含算法说明的 README.md。通过后可更新已选日报论文的兴趣偏好。</p>
               <label for="agent-test-file">tests/ 下的 unittest 文件名</label>
               <input id="agent-test-file" maxlength="100" placeholder="test_path6.py" autocomplete="off">
               <p class="field-hint">留空时自动发现仓库测试。指定后只用该文件验收，请确保它已在工作区的 tests/ 目录中。通过仅代表指定检查成功。</p>

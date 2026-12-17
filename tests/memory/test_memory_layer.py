@@ -41,3 +41,21 @@ async def test_profile_feedback_and_recall():
     await service.remember_episode(paper_title='B', error_signature='network failure', error_category='network', root_cause='dns', fix_strategy='retry')
     results = await service.recall_episodes('cuda failure', error_category='gpu')
     assert results[0].paper_title == 'A'
+
+
+@pytest.mark.anyio
+async def test_verified_objective_requires_retained_selection_and_enabled_owner():
+    service = MemoryService(InMemoryMemoryRepository())
+    for user in ("alice", "bob"):
+        await service.get_or_create_profile(user)
+    await service.record_feedback("alice", "p", "Paper", FeedbackAction.SELECTED_FOR_REPRO, ["edit distance"])
+    await service.record_verified_objective("bob", "p", "Paper", "demo", "1")
+    assert not await service.repository.list_feedback("bob")
+    await service.record_verified_objective("alice", "p", "Another paper", "demo", "2")
+    await service.update_profile("alice", personalization_enabled=False)
+    await service.record_verified_objective("alice", "p", "Paper", "demo", "3")
+    assert len(await service.repository.list_feedback("alice")) == 1
+    await service.update_profile("alice", personalization_enabled=True)
+    await service.clear_feedback("alice")
+    await service.record_verified_objective("alice", "p", "Paper", "demo", "4")
+    assert not await service.repository.list_feedback("alice")

@@ -101,6 +101,7 @@ function handoff(paper) {
   $("agent-pdf-url").value = paper.pdf_url || "";
   $("agent-workspace").value = "";
   $("agent-test-file").value = "";
+  $("agent-protocol").value = "";
   $("agent-objective").value = `复现论文：${paper.title}`;
   switchAgentTab("react");
   status("agent-react-status", "已填写论文。可识别仓库或手动填写，候选链接可能属于对比方法。");
@@ -400,10 +401,21 @@ $("agent-digests").addEventListener("click", (event) => {
     button.disabled = true;
     try {
       if (button.dataset.agentSelect) {
-        handoff(paper);
-        api.request(`/v1/digest/${encodeURIComponent(report.digest_id)}/select`, {
-          method: "POST", body: { arxiv_id: paper.arxiv_id },
-        }).then((result) => { paper.selected_for_repro = result.selected_for_repro; }).catch(() => {});
+        const choice = { ...paper, selectionPending: true };
+        handoff(choice);
+        try {
+          const result = await api.request(`/v1/digest/${encodeURIComponent(report.digest_id)}/select`, {
+            method: "POST", body: { arxiv_id: paper.arxiv_id },
+          });
+          paper.selected_for_repro = result.selected_for_repro;
+          if (result.selected_for_repro) choice.selected_source_id = paper.arxiv_id;
+        } catch {
+          if (selectedPaper === choice) {
+            status("agent-react-status", "选文记录未保存。仍可复现，本次结果不会更新推荐。", true);
+          }
+        } finally {
+          choice.selectionPending = false;
+        }
       } else {
         const disliked = Boolean(button.dataset.agentDismiss);
         await api.request(`${profilePath(id)}/feedback`, {
@@ -449,9 +461,14 @@ $("agent-react-form").addEventListener("submit", (event) => { event.preventDefau
     throw new Error("请填写仓库或本地目录，或确认从空白工作区开始。");
   }
   const acceptance = exampleTestCommand($("agent-test-file").value);
+  const protocol = $("agent-protocol").value || null;
+  if (protocol && selectedPaper?.selectionPending) throw new Error("请等待日报选文记录保存后再启动独立验收。");
+  if (protocol && (acceptance || $("agent-network").value !== "none")) {
+    throw new Error("独立验收需要断网模式，请清空 unittest 文件名。");
+  }
   button.disabled = true; status("agent-react-status", "正在启动复现…");
   try {
-    const trace = await api.request("/v1/react/reproduce", { method: "POST", body: { acceptance_command: acceptance, paper_title: $("agent-paper-title").value.trim(), pdf_url: $("agent-pdf-url").value.trim() || null, repo_url: repo || null, workspace_path: workspace || null, objective: $("agent-objective").value.trim() || null, sandbox_mode: $("agent-sandbox").value, network_mode: $("agent-network").value, cpu_limit: Number($("agent-cpu").value), memory_limit_mb: Number($("agent-memory-limit").value), command_timeout_seconds: Number($("agent-timeout").value), max_steps: Number($("agent-max-steps").value), async_mode: true } });
+    const trace = await api.request("/v1/react/reproduce", { method: "POST", body: { experiment_protocol: protocol, selected_source_id: selectedPaper?.selected_source_id, acceptance_command: acceptance, paper_title: $("agent-paper-title").value.trim(), pdf_url: $("agent-pdf-url").value.trim() || null, repo_url: repo || null, workspace_path: workspace || null, objective: $("agent-objective").value.trim() || null, sandbox_mode: $("agent-sandbox").value, network_mode: $("agent-network").value, cpu_limit: Number($("agent-cpu").value), memory_limit_mb: Number($("agent-memory-limit").value), command_timeout_seconds: Number($("agent-timeout").value), max_steps: Number($("agent-max-steps").value), async_mode: true } });
     updateTrace(trace); status("agent-react-status", "复现已启动，正在更新轨迹…");
   } finally { button.disabled = false; }
 }); });

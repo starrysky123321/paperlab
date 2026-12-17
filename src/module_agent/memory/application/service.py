@@ -4,6 +4,7 @@ import math
 import re
 from collections import Counter
 from typing import Any, Callable
+from uuid import NAMESPACE_URL, uuid5
 from module_agent.memory.domain.long_term import (MemoryRepository, UserResearchProfile, PaperFeedbackRecord, EpisodicMemoryEntry, FeedbackAction, utcnow)
 
 logger = logging.getLogger(__name__)
@@ -132,6 +133,27 @@ class MemoryService:
         if profile is not None and not profile.personalization_enabled and action != FeedbackAction.DISMISSED:
             return record
         return await self.repository.add_feedback(record)
+
+    async def record_verified_objective(
+        self, user_id: str, source_id: str, title: str, protocol: str, trace_id: str,
+    ) -> None:
+        """Use only the account's existing selection metadata, never model-supplied tags."""
+        profile = await self.repository.get_profile(user_id, for_update=True)
+        if not profile or not profile.personalization_enabled:
+            return
+        history = await self.repository.list_feedback(user_id)
+        selection = next((
+            event for event in reversed(history)
+            if event.action == FeedbackAction.SELECTED_FOR_REPRO
+            and event.paper_source_id == source_id and event.title == title.strip()
+        ), None)
+        if selection is None:
+            return
+        await self.record_feedback(
+            user_id, source_id, selection.title, FeedbackAction.OBJECTIVE_VERIFIED,
+            keywords=selection.keywords, note=f"{protocol} trace={trace_id}",
+            event_key=f"verified:{protocol}:{uuid5(NAMESPACE_URL, source_id)}",
+        )
 
     async def clear_feedback(self, user_id: str) -> None:
         await self.repository.get_profile(user_id, for_update=True)

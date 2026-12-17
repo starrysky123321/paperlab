@@ -100,7 +100,8 @@ def preference_signals(feedback: list[PaperFeedbackRecord], now: datetime) -> di
     signals: dict[str, float] = {}
     weights = {
         FeedbackAction.SEARCHED: 0.25, FeedbackAction.LIKED: 1.5, FeedbackAction.SELECTED: 2.0,
-        FeedbackAction.SELECTED_FOR_REPRO: 3.0, FeedbackAction.REPRODUCED: 3.0, FeedbackAction.DISMISSED: -0.2,
+        FeedbackAction.SELECTED_FOR_REPRO: 3.0, FeedbackAction.OBJECTIVE_VERIFIED: 1.0,
+        FeedbackAction.REPRODUCED: 3.0, FeedbackAction.DISMISSED: -0.2,
     }
     for event in feedback:
         age = max(0, (now - aware(event.created_at)).days)

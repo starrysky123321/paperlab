@@ -146,6 +146,7 @@ class ReproduceRequest(BaseModel):
     memory_limit_mb: int = Field(default=1024, ge=256, le=16384)
     command_timeout_seconds: int = Field(default=60, ge=10, le=600)
     async_mode: bool = False
+    selected_source_id: str | None = Field(default=None, min_length=1, max_length=255)
     experiment_protocol: Literal['levenshtein-distance-v1'] | None = None
 
     def check_protocol(self) -> None:
@@ -273,7 +274,29 @@ async def _execute(
         verification_contract=verification_contract,
         artifact_provenance=artifact_provenance,
     )
-    return await engine.run(paper_title=request.paper_title, workspace_path=str(workspace), objective=objective, repo_url=request.repo_url, trace_id=trace_id)
+    trace = await engine.run(
+        paper_title=request.paper_title, workspace_path=str(workspace), objective=objective,
+        repo_url=request.repo_url, trace_id=trace_id,
+    )
+    snapshot = trace.working_memory_snapshot
+    experiment = snapshot.get("experiment", {})
+    if (
+        request.selected_source_id and request.experiment_protocol
+        and trace.status == "COMPLETED"
+        and snapshot.get("verification", {}).get("objective_verified") is True
+        and experiment.get("protocol") == request.experiment_protocol
+        and experiment.get("status") == "passed"
+    ):
+        # The trace is already durable. A feedback outage must not turn it into a failed run.
+        try:
+            async with session.begin():
+                await memory.record_verified_objective(
+                    owner_id, request.selected_source_id, trace.paper_title,
+                    request.experiment_protocol, trace.trace_id,
+                )
+        except Exception:
+            logging.getLogger(__name__).exception("Failed to record verified objective for %s", trace.trace_id)
+    return trace
 
 
 async def _run_background(
