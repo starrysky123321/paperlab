@@ -1,0 +1,96 @@
+{
+  "feed": "synthetic, six candidates, equal age and quality",
+  "rankings": {
+    "cleared": [
+      "A",
+      "B",
+      "E",
+      "F",
+      "C",
+      "D"
+    ],
+    "disabled": [
+      "A",
+      "B",
+      "E",
+      "F",
+      "C",
+      "D"
+    ],
+    "dismissed_cached": [
+      "F",
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "dismissed_refresh": [
+      "F",
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "graph_after": [
+      "E",
+      "F",
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "graph_before": [
+      "E",
+      "F",
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "liked": [
+      "E",
+      "F",
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "selected_for_repro": [
+      "E",
+      "F",
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "sparse_before": [
+      "A",
+      "B",
+      "E",
+      "F",
+      "C",
+      "D"
+    ]
+  },
+  "repair_recall": {
+    "corpus_size": 18,
+    "verified_corpus_size": 11,
+    "unverified_corpus_size": 7,
+    "positive_queries": 13,
+    "negative_queries": 6,
+    "agent_recall_tool_metrics": {
+      "verified_hit_at_1": "13/13 (1.0000)",
+      "verified_recall_at_5": 1.0,
+      "verified_mrr_at_5": 1.0,
+      "crowded_out_by_unverified": "0/13",
+      "negative_false_recall_rate": "0/6"
+    },
+    "generic_recall_episodes_metrics": {
+      "verified_hit_at_1": "13/13 (1.0000)",
+      "verified_recall_at_5": 1.0,
+      "verified_mrr_at_5": 1.0,
+      "unverified_intrusion_in_topk_queries": "4/19",
+      "negative_false_recall_rate": "0/6"
+    }
+  }
+}
