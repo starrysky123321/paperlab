@@ -110,6 +110,11 @@
               <div><label for="agent-timeout">单次命令超时秒数</label><input id="agent-timeout" type="number" min="10" max="600" value="60" required></div>
               <div><label for="agent-max-steps">最大步数</label><input id="agent-max-steps" type="number" min="1" max="25" value="10" required></div>
             </div></fieldset>
+            <details class="agent-advanced"><summary>可选：指定示例验收范围</summary>
+              <label for="agent-test-file">tests/ 下的 unittest 文件名</label>
+              <input id="agent-test-file" maxlength="100" placeholder="test_path6.py" autocomplete="off">
+              <p class="field-hint">留空时自动发现仓库测试。指定后只用该文件验收，请确保它已在工作区的 tests/ 目录中。通过仅代表指定检查成功。</p>
+            </details>
             <details class="agent-advanced"><summary>可选：指定本地目录</summary><label for="agent-workspace">本地工作区路径</label><input id="agent-workspace" placeholder="服务端已有目录的绝对路径"></details>
             <div class="agent-actions"><button type="submit" class="button primary small">开始自主复现</button><button id="agent-stop" type="button" class="button small react-stop" hidden>停止复现</button></div></form>
           <p id="agent-react-status" class="agent-status" role="status"></p><p class="agent-label">已注册工具</p><div id="agent-tools" class="agent-chips">正在加载工具…</div><h3>最近轨迹</h3><div id="agent-traces" class="agent-list"></div>

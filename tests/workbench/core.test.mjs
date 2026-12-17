@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  ApiError, WorkbenchApi, reproductionStatus, buildResourcePolicy, buildSearchRequest, evidenceSummary,
+  ApiError, WorkbenchApi, exampleTestCommand, reproductionStatus, buildResourcePolicy, buildSearchRequest, evidenceSummary,
   escapeHtml, parseRunId, safeUrl,
   workflowProgress, elapsedTime, paperIntegrityDisplay, repositoryOriginNote,
 } from "../../src/module_agent/api/workbench_assets/core.mjs";
@@ -307,4 +307,12 @@ test("a completed task preserves the scope of the available evidence", () => {
   assert.equal(reproductionStatus({ status: "FAILED", working_memory_snapshot: {
     verification: { objective_verified: true },
   }}), "执行失败");
+});
+
+test("example acceptance restricts unittest discovery to a single file", () => {
+  assert.equal(exampleTestCommand(" "), null);
+  assert.equal(exampleTestCommand(" test_path6.py "), "python -m unittest discover -s tests -p test_path6.py");
+  for (const invalid of ["../test.py", "test*.py", "test.py; echo", "test.py\ntest.py", "-v", "test.py && true"]) {
+    assert.throws(() => exampleTestCommand(invalid));
+  }
 });

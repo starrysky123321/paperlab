@@ -34,7 +34,9 @@ async function check(page) {
       if (calls === 3) await delayed;
       json = { repository_url: calls === 1 ? null : target, candidates: [target], sources: [] };
     } else if (path.endsWith("/reproduce")) {
-      started = true;
+      started = request.postDataJSON();
+      json = { trace_id: "check", status: "COMPLETED", paper_title: "Graph", steps_taken: 2,
+        working_memory_snapshot: { verification: { evidence_level: "caller_check_passed" } } };
     }
     await route.fulfill({ json });
   });
@@ -68,6 +70,11 @@ async function check(page) {
   assert.equal(await page.inputValue("#agent-repo-url"), manual);
   assert.equal(await page.textContent("#agent-discovery-status"), "");
   assert.equal(calls, 3);
+  await page.locator("details:has(#agent-test-file) summary").click();
+  await page.fill("#agent-test-file", "test_path6.py");
+  await page.click("#agent-react-form button[type=submit]");
+  await page.getByText(/指定检查通过 · 目标未验证/).waitFor();
+  assert.equal(started.acceptance_command, "python -m unittest discover -s tests -p test_path6.py");
   assert.deepEqual(errors, []);
   console.log("Passed search, abstention, blank guard, recommendation and stale response checks");
 }

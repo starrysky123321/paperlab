@@ -252,6 +252,15 @@ export class WorkbenchApi {
 }
 
 // Task completion alone is never evidence of successful reproduction.
+export function exampleTestCommand(value) {
+  const file = value.trim();
+  if (!file) return null;
+  if (!/^test[A-Za-z0-9_]*\.py$/.test(file) || file.length > 100) {
+    throw new Error("请填写 tests/ 下以 test 开头的 Python 文件名，例如 test_path6.py。");
+  }
+  return `python -m unittest discover -s tests -p ${file}`;
+}
+
 export function reproductionStatus(trace) {
   const memory = trace.working_memory_snapshot || {};
   const verification = memory.verification || {};

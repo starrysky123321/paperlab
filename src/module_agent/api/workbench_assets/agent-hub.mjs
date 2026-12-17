@@ -1,4 +1,4 @@
-import { WorkbenchApi, escapeHtml as e, safeUrl, reproductionStatus } from "./core.mjs";
+import { WorkbenchApi, escapeHtml as e, safeUrl, exampleTestCommand, reproductionStatus } from "./core.mjs";
 import { addTopicOptions, fillResearchProfile, readResearchProfile } from "./profile-fields.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -100,6 +100,7 @@ function handoff(paper) {
   resetDiscovery(paper);
   $("agent-pdf-url").value = paper.pdf_url || "";
   $("agent-workspace").value = "";
+  $("agent-test-file").value = "";
   $("agent-objective").value = `复现论文：${paper.title}`;
   switchAgentTab("react");
   status("agent-react-status", "已填写论文。可识别仓库或手动填写，候选链接可能属于对比方法。");
@@ -447,9 +448,10 @@ $("agent-react-form").addEventListener("submit", (event) => { event.preventDefau
   if (!repo && !workspace && !$("agent-empty-option").hidden && !$("agent-empty").checked) {
     throw new Error("请填写仓库或本地目录，或确认从空白工作区开始。");
   }
+  const acceptance = exampleTestCommand($("agent-test-file").value);
   button.disabled = true; status("agent-react-status", "正在启动复现…");
   try {
-    const trace = await api.request("/v1/react/reproduce", { method: "POST", body: { paper_title: $("agent-paper-title").value.trim(), pdf_url: $("agent-pdf-url").value.trim() || null, repo_url: repo || null, workspace_path: workspace || null, objective: $("agent-objective").value.trim() || null, sandbox_mode: $("agent-sandbox").value, network_mode: $("agent-network").value, cpu_limit: Number($("agent-cpu").value), memory_limit_mb: Number($("agent-memory-limit").value), command_timeout_seconds: Number($("agent-timeout").value), max_steps: Number($("agent-max-steps").value), async_mode: true } });
+    const trace = await api.request("/v1/react/reproduce", { method: "POST", body: { acceptance_command: acceptance, paper_title: $("agent-paper-title").value.trim(), pdf_url: $("agent-pdf-url").value.trim() || null, repo_url: repo || null, workspace_path: workspace || null, objective: $("agent-objective").value.trim() || null, sandbox_mode: $("agent-sandbox").value, network_mode: $("agent-network").value, cpu_limit: Number($("agent-cpu").value), memory_limit_mb: Number($("agent-memory-limit").value), command_timeout_seconds: Number($("agent-timeout").value), max_steps: Number($("agent-max-steps").value), async_mode: true } });
     updateTrace(trace); status("agent-react-status", "复现已启动，正在更新轨迹…");
   } finally { button.disabled = false; }
 }); });
