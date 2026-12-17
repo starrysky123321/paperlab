@@ -16,14 +16,93 @@ let traces = [];
 const pollTimers = new Map();
 const cancelling = new Set();
 const githubUrls = (paper) => [...new Set([...(paper.github_urls || []), ...((paper.abstract || "").match(/https:\/\/github\.com\/[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9_.-]+/gi) || [])].map((url) => url.replace(/[.,;:]+$/, "")).filter((url) => /^https:\/\/github\.com\/[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9_.-]+$/i.test(url)))];
+let selectedPaper = null;
+let discoveryVersion = 0;
+let suggestedRepo = "";
+const repoField = $("agent-repo-url");
+const discoverButton = $("agent-discover");
+function resetDiscovery(paper) {
+  discoveryVersion++;
+  selectedPaper = paper;
+  discoverButton.disabled = false;
+  if (repoField.value === suggestedRepo) repoField.value = "";
+  suggestedRepo = "";
+  $("agent-empty").checked = false;
+  $("agent-empty-option").hidden = !paper;
+  $("agent-candidates").innerHTML = "";
+  status("agent-discovery-status", "");
+  if (paper) showCandidates(githubUrls(paper));
+}
+
+function showCandidates(urls, sources = []) {
+  const candidates = githubUrls({ github_urls: urls });
+  $("agent-candidates").innerHTML = [
+    ...candidates.map(url => link(url, url.slice("https://github.com/".length))),
+    ...sources.filter(safeUrl).map((url, i) => link(url, `依据 ${i + 1}`)),
+  ].join(" ");
+}
+
+for (const id of ["agent-paper-title", "agent-pdf-url"]) {
+  $(id).addEventListener("input", () => {
+    const needsConfirmation = !$("agent-empty-option").hidden;
+    resetDiscovery(id === "agent-pdf-url" ? selectedPaper : null);
+    if (needsConfirmation) $("agent-empty-option").hidden = false;
+  });
+}
+repoField.addEventListener("input", () => {
+  discoveryVersion++;
+  suggestedRepo = "";
+  discoverButton.disabled = false;
+  status("agent-discovery-status", "");
+});
+
+discoverButton.addEventListener("click", async () => {
+  const title = $("agent-paper-title").value.trim();
+  const report = (message, error = false) => status("agent-discovery-status", message, error);
+  if (!title) return report("请先填写论文标题。", true);
+  const version = ++discoveryVersion;
+  const paper = selectedPaper || {};
+  const urls = githubUrls(paper);
+  discoverButton.disabled = true;
+  $("agent-empty-option").hidden = false;
+  $("agent-empty").checked = false;
+  if (repoField.value === suggestedRepo) repoField.value = "";
+  suggestedRepo = "";
+  showCandidates(urls);
+  report("正在核对论文与仓库的对应关系…");
+  try {
+    const result = await api.request("/code/discover", {
+      method: "POST", timeoutMs: 120000,
+      body: {
+        title, source: paper.source || "manual", source_id: paper.source_id || paper.arxiv_id || "preview",
+        pdf_url: $("agent-pdf-url").value.trim() || null, landing_page_url: paper.landing_page_url,
+        doi: paper.doi, authors: (paper.authors || []).slice(0, 100), abstract: paper.abstract,
+        supplementary_urls: (paper.github_urls || []).slice(0, 20),
+      },
+    });
+    if (version !== discoveryVersion) return;
+    const url = githubUrls({ github_urls: [result.repository_url || ""] })[0];
+    showCandidates([...urls, ...(result.candidates || []), ...(url ? [url] : [])], result.sources);
+    if (url && !repoField.value.trim() && !$("agent-workspace").value.trim()) {
+      repoField.value = suggestedRepo = url;
+    }
+    report([url ? `推荐仓库：${url}。请核对后启动。` : "未能确认可用仓库，请手动核对候选链接。", result.reason].filter(Boolean).join(" "));
+  } catch (error) {
+    if (version === discoveryVersion) report(`仓库识别失败，可手动填写链接。 ${error.message}`, true);
+  } finally {
+    if (version === discoveryVersion) discoverButton.disabled = false;
+  }
+});
+
 function handoff(paper) {
   $("agent-paper-title").value = paper.title;
-  $("agent-repo-url").value = githubUrls(paper)[0] || "";
+  repoField.value = "";
+  resetDiscovery(paper);
   $("agent-pdf-url").value = paper.pdf_url || "";
   $("agent-workspace").value = "";
   $("agent-objective").value = `复现论文：${paper.title}`;
   switchAgentTab("react");
-  status("agent-react-status", githubUrls(paper).length ? "已填写论文与代码仓库，可开始复现。" : "未找到 GitHub 仓库链接，Agent 将创建空白工作区从零复现。");
+  status("agent-react-status", "已填写论文。可识别仓库或手动填写，候选链接可能属于对比方法。");
   run("agent-tools", loadTools);
   run("agent-react-status", loadTraces);
 }
@@ -347,13 +426,13 @@ $("agent-search-form").addEventListener("submit", (event) => {
     const button = event.currentTarget.querySelector('button[type="submit"]');
     const topic = $("agent-search-topic").value.trim();
     if (!topic) throw new Error("请填写研究主题。");
-    button.disabled = true; status("agent-search-status", "正在检索论文…");
+    button.disabled = true; status("agent-search-status", "正在检索、去重并筛选论文…");
     try {
       const today = new Date().toISOString().slice(0, 10);
-      const result = await api.request("/search/", { method: "POST", body: { topic, description: topic, start_date: "2000-01-01", end_date: today, keywords: [], exclusion_keywords: [], venues: [], max_results: 20 }, timeoutMs: 240000 });
-      searchResults = result.results || [];
+      const result = await api.request("/literature/search", { method: "POST", body: { topic, description: topic, start_date: "2000-01-01", end_date: today, keywords: [], exclusion_keywords: [], venues: [], max_results: 20 }, timeoutMs: 240000 });
+      searchResults = result.selected_papers || [];
       $("agent-search-results").innerHTML = searchResults.map((paper, index) => `<article class="agent-card"><h3>${link(paper.landing_page_url, paper.title)}</h3><p>${e((paper.authors || []).join("、") || "作者未知")} · ${e(paper.publication_year || "年份未知")}</p>${paper.abstract ? `<p>${e(paper.abstract)}</p>` : ""}<div class="agent-actions">${paper.pdf_url ? `<span class="agent-chip">${link(paper.pdf_url, "PDF")}</span>` : ""}${githubUrls(paper).map((url) => `<span class="agent-chip">${link(url, "GitHub")}</span>`).join("")}<button class="button primary small" type="button" data-search-reproduce="${index}">复现这篇论文</button></div></article>`).join("");
-      status("agent-search-status", `${searchResults.length ? `找到 ${searchResults.length} 篇论文。` : "没有找到论文。"}${result.warnings?.length ? ` ${result.warnings.join("；")}` : ""}`);
+      status("agent-search-status", `${searchResults.length ? `筛选出 ${searchResults.length} 篇论文。` : "没有符合筛选条件的论文。"}${result.warnings?.length ? ` ${result.warnings.join("；")}` : ""}`);
     } finally { button.disabled = false; }
   });
 });
@@ -364,6 +443,10 @@ $("agent-search-results").addEventListener("click", (event) => {
 $("agent-react-form").addEventListener("submit", (event) => { event.preventDefault(); run("agent-react-status", async () => {
   const button = event.currentTarget.querySelector('button[type="submit"]');
   const repo = $("agent-repo-url").value.trim(), workspace = $("agent-workspace").value.trim();
+  if (discoverButton.disabled) throw new Error("请等待仓库识别完成。");
+  if (!repo && !workspace && !$("agent-empty-option").hidden && !$("agent-empty").checked) {
+    throw new Error("请填写仓库或本地目录，或确认从空白工作区开始。");
+  }
   button.disabled = true; status("agent-react-status", "正在启动复现…");
   try {
     const trace = await api.request("/v1/react/reproduce", { method: "POST", body: { paper_title: $("agent-paper-title").value.trim(), pdf_url: $("agent-pdf-url").value.trim() || null, repo_url: repo || null, workspace_path: workspace || null, objective: $("agent-objective").value.trim() || null, sandbox_mode: $("agent-sandbox").value, network_mode: $("agent-network").value, cpu_limit: Number($("agent-cpu").value), memory_limit_mb: Number($("agent-memory-limit").value), command_timeout_seconds: Number($("agent-timeout").value), max_steps: Number($("agent-max-steps").value), async_mode: true } });

@@ -26,7 +26,11 @@ def register_api_auth_middleware(
         prefix = f"{settings.api_prefix.rstrip('/')}/v1"
         path = request.url.path
         # Personalized routes also verify the account and resource owner in their handlers.
-        user_route = (request.method == "POST" and path.rstrip("/") == f"{settings.api_prefix.rstrip('/')}/search") or path in {f"{prefix}/auth/me", f"{prefix}/auth/onboarding"} or path.startswith(
+        root = settings.api_prefix.rstrip("/")
+        user_post = request.method == "POST" and path.rstrip("/") in {
+            f"{root}/search", f"{root}/literature/search", f"{root}/code/discover",
+        }
+        user_route = user_post or path in {f"{prefix}/auth/me", f"{prefix}/auth/onboarding"} or path.startswith(
             (f"{prefix}/digest/", f"{prefix}/memory/profiles/", f"{prefix}/react/")
         )
         if scheme.lower() == "bearer" and user_route:

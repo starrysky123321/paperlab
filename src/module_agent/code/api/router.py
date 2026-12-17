@@ -1,8 +1,14 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Path
 
+from pydantic import BaseModel, Field
+
+from module_agent.auth.api.dependencies import CurrentUser
+from module_agent.code.application.agent import CodeAgent
+from module_agent.code.domain.request import CodePaperInput
 from module_agent.bootstrap.api_dependencies import (
+    get_code_agent,
     get_code_run_service,
     get_module_workflow_service,
 )
@@ -61,3 +67,39 @@ async def list_code_runs(
 ) -> list[CodeRun]:
     """列出符合条件的记录。"""
     return await service.list_runs(run_id)
+
+
+class DiscoveryPaper(CodePaperInput):
+    # 单篇预览仅用请求内序号，不查询或写入论文表。
+    paper_id: Literal[1] = 1
+    title: str = Field(min_length=1, max_length=2000, pattern=r"\S")
+    source: str = Field(default="manual", min_length=1, max_length=100)
+    source_id: str = Field(default="preview", min_length=1, max_length=2048)
+    method_profile: None = None
+
+
+class DiscoveryPreview(BaseModel):
+    repository_url: str | None
+    candidates: list[str]
+    reason: str
+    sources: list[str]
+
+
+@code_router.post("/discover")
+async def preview_repository(
+    paper: DiscoveryPaper,
+    _user: CurrentUser,
+    agent: Annotated[CodeAgent, Depends(get_code_agent)],
+) -> DiscoveryPreview:
+    """预览仓库匹配结果。证据不足或存在执行障碍时仅供人工核对。"""
+    result = await agent.discover_repository(paper)
+    best = result.best_candidate
+    blocker = result.reproduction_blocker
+    recommended = best and result.trusted_found and not blocker
+    audit = result.audit
+    return DiscoveryPreview(
+        repository_url=str(best.repository_url) if recommended else None,
+        candidates=[str(item.repository_url) for item in result.scored_candidates[:10]],
+        reason=blocker or (audit.reason if audit else ""),
+        sources=audit.sources[:5] if audit else [],
+    )

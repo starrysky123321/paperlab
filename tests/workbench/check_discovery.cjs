@@ -1,0 +1,82 @@
+// Optional test with playwright-core. Set CHROME to the Chromium binary
+// and WORKBENCH_URL to the local workbench. API responses are synthetic.
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright-core");
+
+async function check(page) {
+  const target = "https://github.com/authors/graph";
+  const manual = "https://github.com/manual/repo";
+  const errors = [];
+  let calls = 0;
+  let started = false;
+  let release;
+  const delayed = new Promise(resolve => { release = resolve; });
+  page.setDefaultTimeout(5000);
+  page.on("pageerror", error => errors.push(error.message));
+  await page.addInitScript(() => localStorage.setItem("module-agent.auth.token.v1", "test"));
+  await page.route("**/api/**", async route => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    let json = [];
+    if (path.endsWith("/auth/me")) {
+      json = { id: "demo", username: "demo", onboarding_completed: true };
+    } else if (path.endsWith("/literature/search")) {
+      json = {
+        candidates: [{ title: "Noise" }],
+        selected_papers: [{
+          title: "Graph", source: "arxiv", source_id: "42",
+          abstract: "Compare https://github.com/base/old with " + target,
+        }],
+      };
+    } else if (path.endsWith("/code/discover")) {
+      calls++;
+      assert.equal(request.postDataJSON().source_id, "42");
+      if (calls === 3) await delayed;
+      json = { repository_url: calls === 1 ? null : target, candidates: [target], sources: [] };
+    } else if (path.endsWith("/reproduce")) {
+      started = true;
+    }
+    await route.fulfill({ json });
+  });
+
+  await page.goto(process.env.WORKBENCH_URL || "http://127.0.0.1:18081/");
+  await page.click("#nav-search");
+  await page.fill("#agent-search-topic", "graph");
+  await page.click("#agent-search-form button");
+  await page.click("[data-search-reproduce]");
+  assert.equal(await page.inputValue("#agent-paper-title"), "Graph");
+  assert.equal(await page.inputValue("#agent-repo-url"), "");
+  assert.equal(calls, 0);
+
+  await page.click("#agent-discover");
+  await page.waitForSelector("#agent-discover:enabled");
+  assert.equal(await page.inputValue("#agent-repo-url"), "");
+  await page.click("#agent-react-form button[type=submit]");
+  assert.match(await page.textContent("#agent-react-status"), /确认从空白/);
+  assert(!started);
+
+  await page.click("#agent-discover");
+  await page.waitForSelector("#agent-discover:enabled");
+  assert.equal(await page.inputValue("#agent-repo-url"), target);
+
+  const finished = page.waitForEvent("requestfinished", req => req.url().endsWith("/code/discover"));
+  await page.click("#agent-discover");
+  await page.fill("#agent-repo-url", manual);
+  release();
+  await finished;
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.equal(await page.inputValue("#agent-repo-url"), manual);
+  assert.equal(await page.textContent("#agent-discovery-status"), "");
+  assert.equal(calls, 3);
+  assert.deepEqual(errors, []);
+  console.log("Passed search, abstention, blank guard, recommendation and stale response checks");
+}
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME });
+  try {
+    await check(await browser.newPage());
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

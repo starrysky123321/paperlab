@@ -87,7 +87,7 @@
           <div id="agent-digests" class="agent-list"></div>
         </section>
         <section id="search-panel" class="panel agent-panel" aria-labelledby="agent-search-title" hidden>
-          <div class="agent-panel-heading"><div><h2 id="agent-search-title">论文检索</h2><p class="field-hint">按研究主题查找论文，发现可用的代码仓库。</p></div></div>
+          <div class="agent-panel-heading"><div><h2 id="agent-search-title">论文检索</h2><p class="field-hint">按主题检索并筛选论文。根据服务配置，检索可能调用模型。</p></div></div>
           <form id="agent-search-form"><label for="agent-search-topic">研究主题</label><input id="agent-search-topic" maxlength="500" required placeholder="输入研究方向或论文主题"><button type="submit" class="button primary small">检索论文</button></form>
           <p id="agent-search-status" class="agent-status" role="status"></p><div id="agent-search-results" class="agent-list"></div>
         </section>
@@ -96,6 +96,10 @@
           <form id="agent-react-form"><label for="agent-paper-title">论文标题</label><input id="agent-paper-title" required>
             <label for="agent-pdf-url">论文 PDF 链接（选填）</label><input id="agent-pdf-url" type="url" placeholder="https://...">
             <label for="agent-repo-url">GitHub 仓库链接（选填）</label><input id="agent-repo-url" type="url" placeholder="https://github.com/owner/repo">
+            <div class="agent-actions"><button id="agent-discover" type="button" class="button small">识别论文仓库</button><span class="field-hint">会调用模型和外部检索服务，不执行代码。</span></div>
+            <p id="agent-discovery-status" class="agent-status" role="status"></p>
+            <div id="agent-candidates" class="agent-actions"></div>
+            <label id="agent-empty-option" hidden><input type="checkbox" id="agent-empty"> 确认从空白工作区开始</label>
             <p class="field-hint">请确认仓库属于目标论文。未提供仓库或本地目录时，将从空白工作区开始，仅填写 PDF 链接不会自动获取源码。</p>
             <label for="agent-objective">复现目标（选填）</label><textarea id="agent-objective" rows="3"></textarea>
             <fieldset class="react-config"><legend>沙箱与运行配置</legend><div class="form-grid sandbox-config-grid">

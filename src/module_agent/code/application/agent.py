@@ -2,6 +2,7 @@ import asyncio
 from pathlib import Path
 
 from module_agent.code.application.discovery import (
+    RepositoryDiscoveryResult,
     discover_and_score_repositories,
 )
 from module_agent.code.application.harness import BoundedRepositoryEvidenceHarness
@@ -240,26 +241,31 @@ class CodeAgent:
         )
         
     
+    async def discover_repository(
+        self, paper: CodePaperInput, code_requirements: str | None = None
+    ) -> RepositoryDiscoveryResult:
+        """仅查找并评估仓库，不下载源码或创建工作区。"""
+        if self.repository_agent is not None:
+            return await self.repository_agent.discover(
+                paper, self.search_limit, code_requirements=code_requirements
+            )
+        assert self.scorer is not None
+        return await discover_and_score_repositories(
+            paper,
+            searcher=self.searcher,
+            scorer=self.scorer,
+            confidence_threshold=self.confidence_threshold,
+            search_limit=self.search_limit,
+            evidence_harness=self.evidence_harness,
+        )
+
     async def _process_paper(
         self,
         request: CodeAgentRequest,
         paper: CodePaperInput,
     ) -> CodeArtifact:
         """由配置的检索策略选择仓库。"""
-        if self.repository_agent is not None:
-            discovery = await self.repository_agent.discover(
-                paper, self.search_limit, code_requirements=request.code_requirements
-            )
-        else:
-            assert self.scorer is not None
-            discovery = await discover_and_score_repositories(
-                paper,
-                searcher=self.searcher,
-                scorer=self.scorer,
-                confidence_threshold=self.confidence_threshold,
-                search_limit=self.search_limit,
-                evidence_harness=self.evidence_harness,
-            )
+        discovery = await self.discover_repository(paper, request.code_requirements)
         harness_trace = discovery.harness_trace
         best = discovery.best_candidate
         if best and (blocker := discovery.reproduction_blocker):
